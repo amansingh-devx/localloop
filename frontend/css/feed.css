@@ -212,3 +212,26 @@ html:not(.dark) .rd-flair.collab { background: #DDF3E5; color: #1E6B3A; } html:n
 .rd [hidden] { display: none !important; }
 .rd input, .rd textarea, .rd select, .rd button { font-family: inherit; }
 .rd-comm-nav .rd-nav-item small { flex-shrink: 0; }
+
+/* Maps: OpenStreetMap tiles, darkened in dark mode */
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+.leaflet-container { background: var(--rd-pill); font-family: inherit; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--rd-surface); color: var(--rd-text); }
+.leaflet-popup-content a { color: var(--rd-brand); font-weight: 700; }
+/* Location menu + radius presets (demo-friendly hyperlocal controls) */
+.rd-loc-wrap { position: relative; }
+.rd-menu { position: absolute; right: 0; top: 44px; z-index: 50; min-width: 260px; background: var(--rd-surface); border: 1px solid var(--rd-line);
+  border-radius: .9rem; padding: .4rem; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+.rd-menu button { display: flex; align-items: center; gap: .6rem; width: 100%; border: 0; background: transparent; padding: .6rem .7rem; border-radius: .6rem;
+  cursor: pointer; text-align: left; font-size: 14px; color: var(--rd-text); }
+.rd-menu button:hover { background: var(--rd-hover); }
+.rd-menu button small { display: block; color: var(--rd-muted); font-size: 12px; }
+.rd-menu button.on { background: var(--rd-pill); font-weight: 700; }
+.rd-presets { display: flex; flex-wrap: wrap; gap: .35rem; padding: .6rem 1rem 0; }
+.rd-presets button { border: 1px solid var(--rd-line); background: transparent; color: var(--rd-text); border-radius: 9999px; padding: .25rem .6rem;
+  font-size: 12px; font-weight: 700; cursor: pointer; }
+.rd-presets button.on { background: var(--rd-brand); border-color: var(--rd-brand); color: #fff; }
+.rd-scope { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem .9rem; margin-bottom: .6rem; border-radius: .9rem;
+  border: 1px dashed var(--rd-line); color: var(--rd-muted); font-size: 13px; }
+.rd-scope b { color: var(--rd-text); }
+.rd-scope .material-symbols-outlined { font-size: 18px; color: var(--rd-brand); }

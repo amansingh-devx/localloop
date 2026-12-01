@@ -110,11 +110,10 @@ const LL = (() => {
     return back;
   }
 
-  /** Map tiles: CARTO basemaps (free, built on OpenStreetMap data, work from localhost). */
+  /** Map tiles from OpenStreetMap: free, no API key. Dark mode is done with a CSS filter (see feed.css). */
   function tiles(map) {
-    const dark = document.documentElement.classList.contains('dark');
-    return L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`,
-      { maxZoom: 20, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map);
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   }
 
   /** Upload a photo the user picked; resolves to its URL (/uploads/...). */

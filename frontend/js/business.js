@@ -6,7 +6,34 @@
   let places = [], current = null, days = 7, data = null;
 
   Shell.mount({ active: 'business' });
-  if (!LL.requireLogin('business')) return;
+  const me = LL.session.user;
+  if (!me || me.role !== 'business') {
+    root.innerHTML = `
+      <section class="rd-comm-head"><div class="cover"></div><div class="row">
+        <span class="rd-comm-icon"><span class="material-symbols-outlined">storefront</span></span>
+        <div class="grow"><h1>LocalLoop for businesses</h1><p class="rd-muted">Cafes, PGs, shops and print shops around BMSIT: get found by people within walking distance.</p></div></div></section>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem">
+        ${[['visibility', 'Real analytics', 'See profile views, direction taps, saves and offer claims, with week-on-week change and your busiest hour.'],
+           ['local_offer', 'Offers & events', 'Publish student offers and host events that show up for everyone inside their radius.'],
+           ['add_a_photo', 'Your listing', 'Add real photos, hours and prices. Your description also powers LocalLoop smart search.']]
+          .map(([ic, t, d]) => `<div class="ll-card"><div class="ll-card-body"><span class="material-symbols-outlined" style="color:var(--rd-brand)">${ic}</span><b>${t}</b><span class="rd-muted">${d}</span></div></div>`).join('')}
+      </div>
+      <div class="ll-card"><div class="ll-card-body">
+        <b>${me ? `You're logged in as a student (u/${esc(me.username || me.name)}).` : 'You are not logged in.'}</b>
+        <span class="rd-muted">Business dashboards need a business account. For a live demo, open the demo owner account of "The Chai & Code Cafe" with one click.</span>
+        <div class="rd-actions">
+          <button class="rd-create" id="demoOwner" style="background:#790D16;color:#fff">${icon('play_arrow')} Open demo business dashboard</button>
+          <a class="rd-pill" href="auth.html?role=business&mode=signup&next=business.html">${icon('person_add')} Create a business account</a>
+        </div></div></div>`;
+    $('demoOwner').onclick = async () => {
+      try {
+        // Demo account from database/seed.sql (password documented in the README)
+        LL.session.save(await api('/auth/login', { method: 'POST', body: { email: 'owner@localloop.dev', password: 'password123' } }));
+        toast('Logged in as the demo business owner'); setTimeout(() => location.reload(), 500);
+      } catch (err) { toast(err.message); }
+    };
+    return;
+  }
 
   const METRICS = [['view', 'Profile views', 'visibility'], ['directions', 'Direction taps', 'directions'],
     ['save', 'New saves', 'bookmark'], ['offer_claim', 'Offer claims', 'redeem'], ['call', 'Calls', 'call']];

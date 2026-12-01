@@ -76,6 +76,10 @@
       const feed = !state.category && state.sort === 'best' && LL.session.token ? 'home' : 'all';
       const data = await api('/posts', { params: { ...where(), sort: state.sort, category: state.category, q: state.q, feed } });
       await renderCommunity();
+      const l = LL.place.get(), others = data.posts.length;
+      $('scopeLine').innerHTML = `<span class="material-symbols-outlined">radar</span>Showing <b>${others} post${others === 1 ? '' : 's'}</b> within
+        <b>${km(Shell.radius.get())}</b> of <b>${esc(l.label === 'Your location' ? 'you' : l.label)}</b>${feed === 'home' ? ' from communities you joined' : ''}.
+        <span>Change the radius or location to see the feed change.</span>`;
       $('postsList').innerHTML = data.posts.length ? data.posts.map(postCard).join('')
         : `<div class="ll-empty">${state.q ? `No posts match “${esc(state.q)}”.` : `Nothing here within ${km(Shell.radius.get())} yet. Be the first to post!`}</div>`;
     } catch (err) { $('postsList').innerHTML = `<div class="ll-empty">${esc(err.message)}</div>`; }

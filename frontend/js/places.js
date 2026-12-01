@@ -6,7 +6,7 @@
   const view = qs.get('view') || 'list';                       // list | map | saved
   const state = { q: qs.get('q') || '', category: null };
   const where = () => { const l = LL.place.get(); return { lat: l.lat, lng: l.lng, radius: Shell.radius.get() }; };
-  let map, layer;
+  let map, layer, markers = {};
 
   Shell.mount({ active: view === 'saved' ? 'saved' : view === 'map' ? 'map' : 'places', search: 'Search places: “quiet place to study”',
     onSearch: q => { state.q = q; loadPlaces(); } });
@@ -37,6 +37,7 @@
         <div class="ll-row">
           <a class="rd-pill" href="place.html?id=${p.id}">${icon('info')} Details</a>
           <a class="rd-pill" target="_blank" rel="noopener" data-track="${p.id}" href="${LL.directionsUrl(p.lat, p.lng)}">${icon('directions')} Directions</a>
+          <button class="rd-pill" data-map="${p.id}">${icon('map')} Show on map</button>
           <a class="rd-pill" href="community.html?place=${p.id}&name=${encodeURIComponent(p.name)}">${icon('edit')} Post here</a>
         </div>
       </div></article>`;
@@ -61,8 +62,10 @@
     layer.clearLayers();
     const ring = L.circle([here.lat, here.lng], { radius: Shell.radius.get(), color: '#E85D67', weight: 1, fillOpacity: 0.06 }).addTo(layer);
     L.circleMarker([here.lat, here.lng], { radius: 7, color: '#fff', fillColor: '#790D16', fillOpacity: 1, weight: 2 }).bindTooltip('You').addTo(layer);
-    places.forEach(p => L.circleMarker([p.lat, p.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#E85D67', fillOpacity: 0.95 })
-      .bindPopup(`<b>${esc(p.name)}</b><br>${LL.cat(p.category).label} · ${km(p.distance_m)}<br><a href="place.html?id=${p.id}">Open</a>`).addTo(layer));
+    markers = {};
+    places.forEach(p => { markers[p.id] = L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 1.5, fillColor: '#E85D67', fillOpacity: 0.95 })
+      .bindPopup(`<b>${esc(p.name)}</b><br>${LL.cat(p.category).emoji} ${LL.cat(p.category).label} · ${km(p.distance_m)}<br><a href="place.html?id=${p.id}">Open details →</a>`)
+      .bindTooltip(esc(p.name)).addTo(layer); });
     map.fitBounds(ring.getBounds(), { padding: [10, 10] });
   }
 
@@ -131,6 +134,14 @@
         toast(r.saved ? 'Saved to your list' : 'Removed from saved');
         if (view === 'saved') loadPlaces();
       } catch (err) { toast(err.message); }
+    }
+    const show = e.target.closest('[data-map]');
+    if (show) {
+      if ($('mapWrap').hidden) $('mapToggle').click();
+      $('mapWrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const m = markers[show.dataset.map];
+      if (m) setTimeout(() => { map.setView(m.getLatLng(), 17); m.openPopup(); }, 350);
+      return;
     }
     const dir = e.target.closest('[data-track]');
     if (dir) api(`/places/${dir.dataset.track}/track`, { method: 'POST', body: { action: 'directions' } }).catch(() => {});

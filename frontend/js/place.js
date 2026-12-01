@@ -45,7 +45,7 @@
 
       <div class="rd-side-title rd-section">What LoopSquare says</div>
       ${p.posts.length ? p.posts.map(x => `<a class="rd-attach" href="community.html?post=${x.id}"><span class="em">💬</span>
-          <div><b>${esc(x.title)}</b><span>${esc(x.author)} · ${LL.ago(x.created_at)} · 👍 ${x.score}</span></div><span class="material-symbols-outlined go">chevron_right</span></a>`).join('')
+          <div><b>${esc(x.title)}</b><span>${esc(x.author)} · ${LL.ago(x.created_at)} · ${x.score} points</span></div><span class="material-symbols-outlined go">chevron_right</span></a>`).join('')
         : `<div class="ll-empty">No posts yet. Be the first to share something about ${esc(p.name)}.</div>`}`;
     $('dirBtnSide').href = LL.directionsUrl(p.lat, p.lng);
     $('similar').innerHTML = p.nearby.map(n => `<a class="rd-side-item" href="place.html?id=${n.id}"><b>${LL.cat(n.category).emoji} ${esc(n.name)}</b>
