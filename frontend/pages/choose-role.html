@@ -244,7 +244,7 @@
 <h2 class="font-headline-sm text-headline-sm font-bold text-light-text-main dark:text-dark-text-main">Business Owner &amp; Creator</h2>
 <span class="px-2 py-0.5 rounded-full bg-slate-blue/20 dark:bg-slate-blue-dark text-slate-blue-dark dark:text-slate-blue font-label-sm text-label-sm font-bold">Grow</span>
 </div>
-<p class="font-body-sm text-body-sm text-light-text-muted dark:text-dark-text-muted line-clamp-1">Reach 5,000+ college students &amp; Avalahalli locals</p>
+<p class="font-body-sm text-body-sm text-light-text-muted dark:text-dark-text-muted line-clamp-1">Reach college students &amp; Avalahalli locals</p>
 </div>
 </div>
 <!-- Custom Radio Dot -->
@@ -387,4 +387,13 @@
       }
     }
   </script>
+<script src="../js/api.js"></script>
+<script>
+  // Explorer -> feed. Business owner -> dashboard (asks them to log in / sign up as a business first).
+  document.getElementById('btn-explorer').addEventListener('click', e => { e.stopPropagation(); location.href = 'home.html'; });
+  document.getElementById('btn-merchant').addEventListener('click', e => {
+    e.stopPropagation();
+    location.href = LL.session.user?.role === 'business' ? 'owner-dashboard.html' : 'auth.html?role=business&mode=signup&next=owner-dashboard.html';
+  });
+</script>
 </body></html>

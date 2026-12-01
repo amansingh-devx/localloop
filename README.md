@@ -1,26 +1,89 @@
 # LocalLoop
-
 Hyperlocal community & discovery platform — BMSIT&M CSE Mini Project (BCS506), 2026-27.
 
 **Team:** Aman Kumar Singh, Devang Goel, Pranjal Thakur, Sathya Shivani
+
 **Guide:** Dr. Madhusudhan M.V
 
-## Stack
+LocalLoop brings nearby places, offers, events and community posts into one location-aware app:
+discover what's within walking distance, talk to your neighbourhood Reddit-style, and help local
+businesses reach people around them.
 
-- **Frontend:** HTML, CSS (Tailwind), JavaScript — UI designed in Stitch
+## Features
+| Feature | How it works |
+|---|---|
+| Radius search | PostGIS `ST_DWithin` on a `GEOGRAPHY` column with a GIST spatial index (500 m – 25 km slider) |
+| Smart search | Natural-language queries (`quiet cafe under ₹300`): price parsing + PostgreSQL full-text ranking, plus optional Sentence-BERT semantic matching |
+| Ranking | Every result is scored on relevance, proximity and popularity (`backend/app/ranking.py`); the card shows *why* you're seeing it |
+| Recommendations | Content-based filtering on interests, saves and views + popularity, so brand-new users still get useful suggestions (cold start) |
+| Community (LoopSquare) | Posts pinned to a location, up/down votes, threaded comments, hot/new/top/nearest sorting |
+| Events & offers | Upcoming events near you; businesses publish offers people can claim |
+| Owner dashboard | Real analytics from tracked views, saves, direction taps, calls and offer claims; CSV export |
+| Map & location | Browser GPS + Leaflet/OpenStreetMap map of everything in your radius |
+| Accounts | Sign up as explorer or business owner; PBKDF2 password hashing + JWT login tokens |
+
+## Stack
+- **Frontend:** HTML, CSS (Tailwind), JavaScript — UI designed in Stitch, Leaflet maps
 - **Backend:** Python + FastAPI
 - **Database:** PostgreSQL + PostGIS
-- **Search:** PostGIS radius queries + Sentence Transformers (semantic search)
+- **NLP (optional):** Sentence Transformers (`all-MiniLM-L6-v2`)
+
+## Run it locally (macOS)
+Needs Python 3.11+ and [Postgres.app](https://postgresapp.com) (includes PostGIS), running.
+
+```bash
+# 1. Database (from the repo root)
+createdb localloop                        # first time only
+psql localloop -f database/schema.sql     # creates the tables (wipes existing data)
+psql localloop -f database/seed.sql       # demo data around BMSIT
+
+# 2. Backend
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                      # then put your Mac username in DATABASE_URL
+uvicorn app.main:app --reload
+```
+Open **http://127.0.0.1:8000** for the app and **http://127.0.0.1:8000/docs** for the interactive API docs.
+
+**Demo accounts** (password `password123`): explorer `aman@localloop.dev`, business owner `owner@localloop.dev`.
+
+### Optional: semantic (NLP) search
+```bash
+pip install -r requirements-ml.txt        # downloads PyTorch, takes a few minutes
+python -m scripts.build_embeddings        # embeds every place once
+```
+Restart uvicorn. `/api/health` shows `"semantic_search": true`, and a search like *"somewhere calm to read"* now finds the study library even though the words don't match.
 
 ## Project structure
+| Path | What's inside |
+|---|---|
+| `frontend/pages/` | App screens: welcome, choose-role, auth, home, place-details, community, owner-dashboard |
+| `frontend/js/` | `api.js` (shared API/session/location helpers) + one script per screen |
+| `frontend/css/localloop.css` | Shared components used by the rendered cards |
+| `backend/app/main.py` | FastAPI app; also serves the frontend |
+| `backend/app/routers/` | API endpoints: auth, places, posts, events, business, discover |
+| `backend/app/ranking.py` | Search & ranking engine |
+| `backend/app/semantic.py` | Sentence-BERT semantic matching |
+| `backend/app/security.py` | Password hashing and JWT tokens |
+| `database/schema.sql` | Tables, constraints and spatial indexes |
+| `database/seed.sql` | Demo users, places, posts, events, offers and analytics |
+| `docs/design/` | Original Stitch design references |
 
-| Folder            | What's inside                                |
-| ----------------- | -------------------------------------------- |
-| `frontend/pages/` | App screens (HTML)                           |
-| `frontend/js/`    | Browser JavaScript that talks to the backend |
-| `frontend/css/`   | Custom styles                                |
-| `backend/`        | FastAPI application                          |
-| `database/`       | Table schema and seed data                   |
-| `docs/design/`    | Stitch design references                     |
+## API overview
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/signup`, `/api/auth/login` | Create account / log in (returns a JWT) |
+| GET | `/api/places?lat&lng&radius&q&category` | Radius search with ranking |
+| GET | `/api/places/{id}` | Details, offers, events, posts, similar places nearby |
+| POST | `/api/places/{id}/save`, `/api/places/{id}/track` | Save a place; record directions/call/offer taps |
+| GET/POST | `/api/posts`, `/api/posts/{id}` | Community feed (hot/new/top/near) and threads |
+| POST | `/api/posts/{id}/vote`, `/api/posts/{id}/comments` | Vote and comment |
+| GET/POST | `/api/events` | Upcoming events nearby / create one |
+| GET | `/api/recommendations` | Personalised (or cold-start) suggestions |
+| GET | `/api/business/places/{id}/analytics` | Owner analytics |
+| POST | `/api/places`, `/api/business/places/{id}/offers` | List a place, publish offers |
+
+Businesses other than public landmarks in the seed data are fictional demo listings.
 
 UI screens adapted from the team's initial Stitch prototype by Sathya Shivani.

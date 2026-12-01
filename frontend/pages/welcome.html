@@ -309,11 +309,11 @@
 <!-- Action Buttons -->
 <div class="w-full md:w-auto flex flex-col sm:flex-row items-center gap-3 shrink-0">
 <!-- Secondary CTA -->
-<a class="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-secondary-fixed dark:bg-dark-surface-wine text-light-text-main dark:text-dark-text-main text-label-lg font-label-lg font-semibold border border-secondary-fixed-dim dark:border-dark-border-cream/40 hover:bg-secondary-fixed-dim transition duration-150 active:scale-95" href="#login">
+<a class="w-full sm:w-auto text-center px-6 py-3 rounded-lg bg-secondary-fixed dark:bg-dark-surface-wine text-light-text-main dark:text-dark-text-main text-label-lg font-label-lg font-semibold border border-secondary-fixed-dim dark:border-dark-border-cream/40 hover:bg-secondary-fixed-dim transition duration-150 active:scale-95" href="auth.html">
           I already have an account
         </a>
 <!-- Big Primary CTA -->
-<a class="w-full sm:w-auto text-center px-8 py-3 rounded-lg bg-primary-container text-on-primary text-label-lg font-label-lg font-bold shadow-md hover:bg-primary transition duration-150 flex items-center justify-center space-x-2 active:scale-95" href="#role-select">
+<a class="w-full sm:w-auto text-center px-8 py-3 rounded-lg bg-primary-container text-on-primary text-label-lg font-label-lg font-bold shadow-md hover:bg-primary transition duration-150 flex items-center justify-center space-x-2 active:scale-95" href="choose-role.html">
 <span>Get Started</span>
 <span class="material-symbols-outlined text-title-sm font-bold" data-icon="arrow_forward">arrow_forward</span>
 </a>
@@ -328,7 +328,7 @@
 <div class="flex space-x-4 text-label-md font-label-md">
 <a class="hover:underline" href="#guidelines">Community Guidelines</a>
 <a class="hover:underline" href="#bmsit-clubs">BMSIT Clubs Directory</a>
-<a class="hover:underline" href="#merchants">Register Local Business</a>
+<a class="hover:underline" href="auth.html?role=business">Register Local Business</a>
 </div>
 </footer>
 </main>
@@ -346,4 +346,6 @@
       }
     });
   </script>
+<script src="../js/api.js"></script>
+<script>LL.wireNav();</script>
 </body></html>
