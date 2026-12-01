@@ -1,19 +1,37 @@
+"""LocalLoop API.
+
+Run from the backend folder:   uvicorn app.main:app --reload
+Then open:  http://127.0.0.1:8000        (the app)
+            http://127.0.0.1:8000/docs   (interactive API docs)
+"""
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-from app.db import get_connection
+from app import semantic
+from app.db import fetch_one
+from app.routers import auth, business, discover, events, places, posts
 
-app = FastAPI(title="LocalLoop API")
+app = FastAPI(title="LocalLoop API", description="Hyperlocal community & discovery platform")
+
+app.include_router(auth.router)
+app.include_router(places.router)
+app.include_router(posts.router)
+app.include_router(events.router)
+app.include_router(business.router)
+app.include_router(discover.router)
 
 
-@app.get("/")
-def root():
-    return {"message": "LocalLoop API is running"}
-
-
-@app.get("/api/health")
+@app.get("/api/health", tags=["system"])
 def health():
     """Checks that the API can reach PostgreSQL and PostGIS."""
-    with get_connection() as conn:
-        db_version = conn.execute("SELECT version()").fetchone()[0]
-        postgis = conn.execute("SELECT postgis_version()").fetchone()[0]
-    return {"status": "ok", "database": db_version, "postgis": postgis}
+    row = fetch_one("SELECT version() AS db, postgis_version() AS postgis")
+    return {"status": "ok", "database": row["db"], "postgis": row["postgis"],
+            "semantic_search": semantic.ENABLED}
+
+
+# Serve the frontend from the same server, so the pages can call /api/... directly.
+# Mounted last: every /api route above takes priority.
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")

@@ -1,0 +1,3 @@
+# Optional: NLP semantic search (downloads PyTorch + a ~90 MB model on first use)
+-r requirements.txt
+sentence-transformers
