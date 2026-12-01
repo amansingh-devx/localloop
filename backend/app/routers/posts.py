@@ -14,7 +14,7 @@ POST_CATEGORIES = ("discussion", "event", "collab", "issue", "recommendation", "
 POST_COLUMNS = f"""
     p.id, p.title, p.body, p.category, p.created_at, p.place_id,
     {LAT_LNG.format(col='p.location')},
-    u.id AS author_id, u.name AS author, u.role AS author_role, pl.name AS place_name,
+    u.id AS author_id, u.name AS author, u.role AS author_role, pl.name AS place_name, pl.image_url AS place_image,
     ST_Distance(p.location, {USER_POINT}) AS distance_m,
     coalesce((SELECT sum(v.value) FROM votes v WHERE v.post_id = p.id), 0)::int AS score,
     (SELECT count(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,

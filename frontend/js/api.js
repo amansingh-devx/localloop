@@ -106,19 +106,26 @@ const LL = (() => {
     return back;
   }
 
+  /** Map tiles: CARTO basemaps (free, built on OpenStreetMap data, work from localhost). */
+  function tiles(map) {
+    const dark = document.documentElement.classList.contains('dark');
+    return L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`,
+      { maxZoom: 20, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map);
+  }
+
   function directionsUrl(lat, lng) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
 
   /** Wires the bottom navigation bar (same five tabs on every page). */
   function wireNav(active) {
-    const routes = { feed: 'home.html', discover: 'home.html#discover', post: 'community.html', saved: 'home.html?view=saved', profile: 'auth.html' };
+    const routes = { feed: 'community.html', discover: 'home.html', post: 'community.html?create=1', saved: 'home.html?view=saved', profile: 'auth.html' };
     document.querySelectorAll('nav a').forEach(a => {
       const key = (a.textContent || '').trim().toLowerCase().split(/\s+/).pop();
       if (routes[key]) {
         a.href = routes[key];
-        if (key === active) a.classList.add('ll-nav-active');
+        if (key === active && !/bg-primary/.test(a.outerHTML)) a.classList.add('ll-nav-active');
       }
     });
   }
 
-  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, wireNav, CATEGORY, BMSIT };
+  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, tiles, wireNav, CATEGORY, BMSIT };
 })();

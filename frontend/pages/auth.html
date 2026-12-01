@@ -126,7 +126,7 @@
       const res = await LL.api(mode === 'login' ? '/auth/login' : '/auth/signup', { method: 'POST', body });
       LL.session.save(res);
       LL.toast(`Welcome, ${res.user.name.split(' ')[0]}!`);
-      const target = next || (res.user.role === 'business' ? 'owner-dashboard.html' : 'home.html');
+      const target = next || (res.user.role === 'business' ? 'owner-dashboard.html' : 'community.html');
       setTimeout(() => (location.href = target), 500);
     } catch (err) {
       $('err').textContent = err.message;

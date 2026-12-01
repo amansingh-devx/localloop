@@ -390,7 +390,7 @@
 <script src="../js/api.js"></script>
 <script>
   // Explorer -> feed. Business owner -> dashboard (asks them to log in / sign up as a business first).
-  document.getElementById('btn-explorer').addEventListener('click', e => { e.stopPropagation(); location.href = 'home.html'; });
+  document.getElementById('btn-explorer').addEventListener('click', e => { e.stopPropagation(); location.href = 'community.html'; });
   document.getElementById('btn-merchant').addEventListener('click', e => {
     e.stopPropagation();
     location.href = LL.session.user?.role === 'business' ? 'owner-dashboard.html' : 'auth.html?role=business&mode=signup&next=owner-dashboard.html';

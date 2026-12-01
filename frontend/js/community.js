@@ -1,109 +1,149 @@
-/* LoopSquare community: posts near you, votes, threaded comments, creating posts. */
+/* LoopSquare: Reddit-style community feed. Posts near you, votes, threaded comments, creating posts. */
 (() => {
   const { api, esc, km, ago, icon, toast } = LL;
   const $ = id => document.getElementById(id);
   const qs = new URLSearchParams(location.search);
-  const loc = LL.place.get();
+  let loc = LL.place.get();
   const state = { sort: 'hot', category: '', q: '', radius: 5000 };
-  const FLAIR = { discussion: '❓ Q&A', event: '📅 Event', collab: '🤝 Collab', issue: '⚠️ Local issue', recommendation: '☕ Review', marketplace: '🛒 Marketplace' };
+  // Post categories shown as local communities ("l/" = LocalLoop, like "r/" on Reddit)
+  const COMMUNITIES = {
+    discussion: { name: 'AskNearby', icon: 'help', about: 'Questions and recommendations from people around you.' },
+    event: { name: 'Events', icon: 'event', about: 'Meetups, tournaments, clean-ups and club events nearby.' },
+    collab: { name: 'BuddyUp', icon: 'group_add', about: 'Find teammates, sports partners and study groups.' },
+    issue: { name: 'LocalIssues', icon: 'report', about: 'Streetlights, water, garbage, roads: civic problems in your area.' },
+    recommendation: { name: 'Reviews', icon: 'reviews', about: 'Honest reviews of local spots.' },
+    marketplace: { name: 'Marketplace', icon: 'sell', about: 'Buy, sell and give away things to neighbours.' },
+  };
   let timer;
 
-  LL.wireNav('post');
+  LL.wireNav('feed');
+  const initials = name => (name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
-  const voteRail = p => `<div class="ll-score">
-      <button class="ll-vote up ${p.my_vote === 1 ? 'on' : ''}" data-vote="1" data-id="${p.id}" aria-label="Upvote">${icon('arrow_upward')}</button>
-      <b data-score="${p.id}" style="font-size:14px">${p.score}</b>
-      <button class="ll-vote down ${p.my_vote === -1 ? 'on' : ''}" data-vote="-1" data-id="${p.id}" aria-label="Downvote">${icon('arrow_downward')}</button></div>`;
+  // ---------- Header / sidebar ----------
+  function renderUser() {
+    const u = LL.session.user;
+    $('avatarBtn').textContent = u ? initials(u.name) : '';
+    $('avatarBtn').innerHTML = u ? initials(u.name) : '<span class="material-symbols-outlined">person</span>';
+    $('composeAvatar').textContent = u ? initials(u.name) : '?';
+    $('locLabel').textContent = loc.label === 'Your location' ? 'Near you' : 'BMSIT';
+  }
 
-  const postCard = p => `<article class="ll-card" data-post="${p.id}"><div class="ll-card-body" style="flex-direction:row;gap:.75rem">
-      ${voteRail(p)}
-      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:.4rem">
-        <div class="ll-row"><span class="ll-flair ${p.category}">${FLAIR[p.category]}</span>
-          <span class="ll-sub">${esc(p.author)}${p.author_role === 'business' ? ' · 🏪 business' : ''} · ${ago(p.created_at)} · ${km(p.distance_m)} away</span></div>
-        <b class="ll-title" style="font-size:16px;cursor:pointer" data-open="${p.id}">${esc(p.title)}</b>
-        ${p.body ? `<p class="ll-text" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(p.body)}</p>` : ''}
-        <div class="ll-row">
-          ${p.place_name ? `<a class="ll-tag" style="text-decoration:none" href="place-details.html?id=${p.place_id}">📍 ${esc(p.place_name)}</a>` : ''}
-          <button class="ll-btn ll-btn-ghost" style="padding:.3rem .6rem" data-open="${p.id}">${icon('chat_bubble')} ${p.comment_count} comment${p.comment_count === 1 ? '' : 's'}</button>
-          <button class="ll-btn ll-btn-ghost" style="padding:.3rem .6rem" data-share="${p.id}">${icon('share')} Share</button>
-        </div>
-      </div></div></article>`;
+  $('communityNav').innerHTML = `<button class="rd-nav-item" data-community=""><span class="material-symbols-outlined">forum</span>All of LoopSquare</button>` +
+    Object.entries(COMMUNITIES).map(([k, c]) =>
+      `<button class="rd-nav-item" data-community="${k}"><span class="material-symbols-outlined">${c.icon}</span>l/${c.name}</button>`).join('');
+
+  function markActive() {
+    document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === state.sort));
+    document.querySelectorAll('[data-community]').forEach(b => b.classList.toggle('on', b.dataset.community === state.category));
+    const c = COMMUNITIES[state.category];
+    $('aboutTitle').textContent = c ? `l/${c.name}` : 'LoopSquare';
+    $('aboutText').textContent = c ? c.about : 'The neighbourhood feed for students and residents around you. Every post is pinned to a place on the map.';
+    $('banner').hidden = !c;
+    if (c) $('banner').innerHTML = `<div class="ll-row"><span class="rd-avatar"><span class="material-symbols-outlined">${c.icon}</span></span>
+      <div><b style="font-size:20px">l/${c.name}</b><p class="rd-muted">${c.about}</p></div></div>`;
+  }
+
+  // ---------- Post cards ----------
+  const vote = p => `<div class="rd-pill rd-vote ${p.my_vote === 1 ? 'voted-up' : p.my_vote === -1 ? 'voted-down' : ''}" data-rail="${p.id}">
+      <button class="up ${p.my_vote === 1 ? 'on' : ''}" data-vote="1" data-id="${p.id}" aria-label="Upvote"><span class="material-symbols-outlined">arrow_upward</span></button>
+      <b data-score="${p.id}">${p.score}</b>
+      <button class="down ${p.my_vote === -1 ? 'on' : ''}" data-vote="-1" data-id="${p.id}" aria-label="Downvote"><span class="material-symbols-outlined">arrow_downward</span></button></div>`;
+
+  const postCard = p => {
+    const c = COMMUNITIES[p.category];
+    return `<article class="rd-post" data-open="${p.id}">
+      <div class="rd-meta"><span class="rd-avatar sm"><span class="material-symbols-outlined" style="font-size:14px">${c.icon}</span></span>
+        <b>l/${c.name}</b><span>•</span><span>${ago(p.created_at)}</span><span>•</span><span>${km(p.distance_m)} away</span>
+        <span>•</span><span>u/${esc(p.author.split(' ')[0].toLowerCase())}${p.author_role === 'business' ? ' 🏪' : ''}</span></div>
+      <h3 class="rd-title">${esc(p.title)}</h3>
+      ${p.body ? `<p class="rd-body">${esc(p.body)}</p>` : ''}
+      ${p.place_image ? `<div class="rd-media"><img src="${esc(p.place_image)}" alt="${esc(p.place_name)}" loading="lazy"></div>` : ''}
+      <div class="rd-actions">
+        ${vote(p)}
+        <button class="rd-pill" data-open="${p.id}"><span class="material-symbols-outlined">chat_bubble</span>${p.comment_count}</button>
+        <button class="rd-pill" data-share="${p.id}"><span class="material-symbols-outlined">share</span>Share</button>
+        ${p.place_name ? `<a class="rd-pill" href="place-details.html?id=${p.place_id}"><span class="material-symbols-outlined">location_on</span>${esc(p.place_name)}</a>` : ''}
+      </div></article>`;
+  };
 
   async function loadPosts() {
+    markActive();
     try {
       const data = await api('/posts', { params: { lat: loc.lat, lng: loc.lng, radius: state.radius, sort: state.sort, category: state.category, q: state.q } });
       $('postsList').innerHTML = data.posts.length ? data.posts.map(postCard).join('')
-        : '<div class="ll-empty">No posts here yet. Start the conversation!</div>';
+        : `<div class="ll-empty">${state.q ? `No posts match “${esc(state.q)}”.` : 'No posts here yet. Start the conversation!'}</div>`;
     } catch (err) { $('postsList').innerHTML = `<div class="ll-empty">${esc(err.message)}</div>`; }
   }
 
   async function loadSide() {
+    const p = { lat: loc.lat, lng: loc.lng, radius: state.radius };
     try {
-      const [stats, events] = await Promise.all([
-        api('/stats', { params: { lat: loc.lat, lng: loc.lng, radius: state.radius } }),
-        api('/events', { params: { lat: loc.lat, lng: loc.lng, radius: state.radius } }),
-      ]);
+      const [stats, events, places] = await Promise.all([api('/stats', { params: p }), api('/events', { params: p }), api('/places', { params: { ...p, limit: 5 } })]);
       $('statPosts').textContent = stats.posts_this_week;
-      $('statEvents').textContent = stats.upcoming_events;
       $('statPlaces').textContent = stats.places;
-      $('sideEvents').innerHTML = events.map(e => `<div class="ll-card"><div class="ll-card-body" style="gap:.3rem">
-        <span class="ll-flair event" style="align-self:flex-start">${LL.when(e.starts_at)}</span><b style="font-size:14px">${esc(e.title)}</b>
-        <span class="ll-sub">${esc(e.place_name || 'Nearby')} · ${km(e.distance_m)}</span></div></div>`).join('') || '<div class="ll-empty">No upcoming events</div>';
+      $('statEvents').textContent = stats.upcoming_events;
+      $('sideEvents').innerHTML = events.slice(0, 4).map(e => `<a class="rd-side-item" href="${e.place_id ? `place-details.html?id=${e.place_id}` : '#'}">
+        <span>${LL.when(e.starts_at)}</span><b>${esc(e.title)}</b><span>${esc(e.place_name || 'Nearby')} · ${km(e.distance_m)}</span></a>`).join('')
+        || '<p class="rd-muted">No upcoming events nearby.</p>';
+      $('sidePlaces').innerHTML = places.places.map(x => `<a class="rd-side-item" href="place-details.html?id=${x.id}">
+        <b>${LL.CATEGORY[x.category].emoji} ${esc(x.name)}</b><span>${km(x.distance_m)} · ${x.saves} saves</span></a>`).join('');
     } catch (err) { console.warn(err); }
   }
 
-  // ---------- Votes (optimistic update, then confirm with the server) ----------
-  async function vote(btn) {
+  // ---------- Voting ----------
+  async function castVote(btn) {
     if (!LL.requireLogin()) return;
-    const id = btn.dataset.id, rail = btn.closest('.ll-score');
-    const value = btn.classList.contains('on') ? 0 : +btn.dataset.vote;   // clicking an active arrow removes the vote
+    const id = btn.dataset.id;
+    const value = btn.classList.contains('on') ? 0 : +btn.dataset.vote;   // clicking an active arrow removes your vote
     try {
       const r = await api(`/posts/${id}/vote`, { method: 'POST', body: { value } });
-      document.querySelectorAll(`[data-score="${id}"]`).forEach(el => (el.textContent = r.score));
-      document.querySelectorAll(`.ll-score`).forEach(rl => {
-        if (rl.querySelector(`[data-id="${id}"]`)) {
-          rl.querySelector('.up').classList.toggle('on', r.my_vote === 1);
-          rl.querySelector('.down').classList.toggle('on', r.my_vote === -1);
-        }
+      document.querySelectorAll(`[data-rail="${id}"]`).forEach(rail => {
+        rail.querySelector('[data-score]').textContent = r.score;
+        rail.querySelector('.up').classList.toggle('on', r.my_vote === 1);
+        rail.querySelector('.down').classList.toggle('on', r.my_vote === -1);
+        rail.classList.toggle('voted-up', r.my_vote === 1);
+        rail.classList.toggle('voted-down', r.my_vote === -1);
       });
     } catch (err) { toast(err.message); }
   }
 
-  // ---------- Post with threaded comments ----------
-  function commentTree(comments, parent = null, depth = 0) {
+  // ---------- Post thread ----------
+  function thread(comments, parent = null, depth = 0) {
     return comments.filter(c => c.parent_id === parent).map(c => `
-      <div class="ll-comment" style="margin-left:${Math.min(depth, 4) * 0.75}rem">
-        <span class="ll-sub"><b style="color:var(--ll-text)">${esc(c.author)}</b> · ${ago(c.created_at)}</span>
-        <p class="ll-text">${esc(c.body)}</p>
-        <button class="ll-link" style="background:none;border:0;padding:0;font-size:12px;cursor:pointer" data-reply="${c.id}" data-name="${esc(c.author)}">Reply</button>
-        ${commentTree(comments, c.id, depth + 1)}
+      <div class="${depth ? 'rd-thread' : ''}" style="margin-top:.75rem">
+        <div class="rd-meta"><span class="rd-avatar sm">${initials(c.author)}</span><b>${esc(c.author)}</b><span>•</span><span>${ago(c.created_at)}</span></div>
+        <p style="margin:.35rem 0 .25rem 2rem;font-size:14px;line-height:1.5">${esc(c.body)}</p>
+        <button class="rd-pill" style="margin-left:1.6rem;height:28px" data-reply="${c.id}" data-name="${esc(c.author)}"><span class="material-symbols-outlined">reply</span>Reply</button>
+        <div style="margin-left:1rem">${thread(comments, c.id, depth + 1)}</div>
       </div>`).join('');
   }
 
   async function openPost(id) {
     let post;
     try { post = await api(`/posts/${id}`, { params: { lat: loc.lat, lng: loc.lng } }); } catch (err) { return toast(err.message); }
+    const c = COMMUNITIES[post.category];
     LL.modal(`
-      <div class="ll-between"><span class="ll-flair ${post.category}">${FLAIR[post.category]}</span><button class="ll-vote" data-close>${icon('close')}</button></div>
-      <div style="display:flex;gap:.75rem;margin-top:.75rem">${voteRail(post)}
-        <div style="flex:1;display:flex;flex-direction:column;gap:.5rem">
-          <b class="ll-title" style="font-size:19px">${esc(post.title)}</b>
-          <span class="ll-sub">${esc(post.author)} · ${ago(post.created_at)}${post.place_name ? ` · 📍 <a class="ll-link" href="place-details.html?id=${post.place_id}">${esc(post.place_name)}</a>` : ''}</span>
-          ${post.body ? `<p class="ll-text" style="font-size:14px;white-space:pre-wrap">${esc(post.body)}</p>` : ''}
-        </div></div>
-      <div class="ll-section-title" style="margin-top:1rem">${icon('forum')}${post.comments.length} comments</div>
-      <div id="commentList">${commentTree(post.comments) || '<p class="ll-sub">No comments yet.</p>'}</div>
+      <div class="ll-between"><div class="rd-meta"><span class="rd-avatar sm"><span class="material-symbols-outlined" style="font-size:14px">${c.icon}</span></span>
+        <b>l/${c.name}</b><span>•</span><span>${ago(post.created_at)}</span><span>•</span><span>${esc(post.author)}</span></div>
+        <button class="rd-icon" data-close>${icon('close')}</button></div>
+      <h2 class="rd-title" style="font-size:22px">${esc(post.title)}</h2>
+      ${post.body ? `<p style="font-size:15px;line-height:1.6;white-space:pre-wrap;margin:.25rem 0 .75rem">${esc(post.body)}</p>` : ''}
+      ${post.place_image ? `<div class="rd-media"><img src="${esc(post.place_image)}" alt=""></div>` : ''}
+      <div class="rd-actions">${vote(post)}
+        ${post.place_name ? `<a class="rd-pill" href="place-details.html?id=${post.place_id}"><span class="material-symbols-outlined">location_on</span>${esc(post.place_name)}</a>` : ''}</div>
       <form id="commentForm" class="ll-form" style="margin-top:1rem">
-        <span class="ll-sub" id="replyingTo" hidden></span>
-        <textarea class="ll-textarea" id="commentBody" rows="2" placeholder="${LL.session.token ? 'Add a comment…' : 'Log in to comment'}" required></textarea>
-        <button class="ll-btn" style="align-self:flex-end">Comment</button>
-      </form>`, (box, close) => {
+        <span class="rd-muted" id="replyingTo" hidden></span>
+        <textarea class="ll-textarea" id="commentBody" rows="2" placeholder="${LL.session.token ? 'Join the conversation' : 'Log in to comment'}" required></textarea>
+        <button class="rd-create" style="align-self:flex-end;background:#790D16;color:#fff">Comment</button>
+      </form>
+      <div class="rd-side-title" style="margin-top:1rem">${post.comments.length} comments</div>
+      <div>${thread(post.comments) || '<p class="rd-muted" style="margin-top:.5rem">No comments yet. Be the first!</p>'}</div>`, (box, close) => {
       let parentId = null;
       box.addEventListener('click', e => {
         const r = e.target.closest('[data-reply]');
-        if (r) { parentId = +r.dataset.reply; box.querySelector('#replyingTo').hidden = false;
-          box.querySelector('#replyingTo').textContent = `Replying to ${r.dataset.name}`; box.querySelector('#commentBody').focus(); }
-        const v = e.target.closest('[data-vote]'); if (v) vote(v);
+        if (r) { parentId = +r.dataset.reply; const lbl = box.querySelector('#replyingTo'); lbl.hidden = false;
+          lbl.textContent = `Replying to ${r.dataset.name}`; box.querySelector('#commentBody').focus(); }
+        const v = e.target.closest('[data-vote]'); if (v) castVote(v);
       });
       box.querySelector('#commentForm').addEventListener('submit', async e => {
         e.preventDefault();
@@ -117,61 +157,65 @@
   }
 
   // ---------- Create post ----------
-  function newPost() {
+  function createPost() {
     if (!LL.requireLogin()) return;
     const placeId = qs.get('place'), placeName = qs.get('name');
     LL.modal(`
-      <div class="ll-between"><b class="ll-title">Create a post</b><button class="ll-vote" data-close>${icon('close')}</button></div>
+      <div class="ll-between"><b style="font-size:20px">Create post</b><button class="rd-icon" data-close>${icon('close')}</button></div>
       <form id="postForm" class="ll-form" style="margin-top:1rem">
-        <div><label class="ll-label">Type</label><select class="ll-select" id="pCat">
-          ${Object.entries(FLAIR).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-        <div><label class="ll-label">Title</label><input class="ll-input" id="pTitle" required minlength="3" maxlength="200" placeholder="What's happening nearby?"></div>
-        <div><label class="ll-label">Details</label><textarea class="ll-textarea" id="pBody" rows="4" placeholder="Add details (optional)"></textarea></div>
-        <p class="ll-sub">${icon('location_on')}${placeName ? `Pinned to <b>${esc(placeName)}</b>` : `Pinned to your area (${esc(loc.label)})`}</p>
-        <button class="ll-btn" style="padding:.7rem">Post to LoopSquare</button>
+        <select class="ll-select" id="pCat">${Object.entries(COMMUNITIES).map(([k, c]) =>
+          `<option value="${k}" ${k === (state.category || 'discussion') ? 'selected' : ''}>l/${c.name}</option>`).join('')}</select>
+        <input class="ll-input" id="pTitle" required minlength="3" maxlength="200" placeholder="Title">
+        <textarea class="ll-textarea" id="pBody" rows="5" placeholder="Body text (optional)"></textarea>
+        <p class="rd-muted">📍 ${placeName ? `Pinned to <b>${esc(placeName)}</b>` : `Pinned to your area (${esc(loc.label)})`}</p>
+        <button class="rd-create" style="align-self:flex-end;background:#790D16;color:#fff">Post</button>
       </form>`, (box, close) => {
+      box.querySelector('#pTitle').focus();
       box.querySelector('#postForm').addEventListener('submit', async e => {
         e.preventDefault();
         try {
           await api('/posts', { method: 'POST', body: {
             title: box.querySelector('#pTitle').value.trim(), body: box.querySelector('#pBody').value.trim() || null,
             category: box.querySelector('#pCat').value, place_id: placeId ? +placeId : null, lat: loc.lat, lng: loc.lng } });
-          close(); toast('Posted!'); state.sort = 'new'; markSort(); loadPosts(); loadSide();
-          if (placeId) history.replaceState(null, '', 'community.html');
+          close(); toast('Posted!'); state.sort = 'new'; loadPosts(); loadSide();
+          if (placeId || qs.get('create')) history.replaceState(null, '', 'community.html');
         } catch (err) { toast(err.message); }
       });
     });
   }
 
-  // ---------- Controls ----------
-  const sortBtns = [...document.querySelectorAll('[data-sort]')];
-  const markSort = () => sortBtns.forEach(b => b.classList.toggle('ll-chip-on', b.dataset.sort === state.sort));
-  sortBtns.forEach(b => b.addEventListener('click', () => { state.sort = b.dataset.sort; markSort(); loadPosts(); }));
-
-  const flairs = [...document.querySelectorAll('[data-flair]')];
-  const neutral = flairs[1]?.className;
-  flairs.forEach(f => {
-    f.className = neutral;
-    f.addEventListener('click', () => {
-      state.category = f.dataset.flair;
-      flairs.forEach(x => x.classList.toggle('ll-chip-on', x === f)); loadPosts();
-    });
+  // ---------- Events ----------
+  document.addEventListener('click', e => {
+    const s = e.target.closest('[data-sort]');
+    if (s) { state.sort = s.dataset.sort; loadPosts(); return; }
+    const c = e.target.closest('[data-community]');
+    if (c) { state.category = c.dataset.community; loadPosts(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const v = e.target.closest('#postsList [data-vote]');
+    if (v) { castVote(v); return; }
+    const sh = e.target.closest('[data-share]');
+    if (sh) { navigator.clipboard?.writeText(`${location.origin}${location.pathname}?post=${sh.dataset.share}`); toast('Link copied'); return; }
+    if (e.target.closest('#postsList a')) return;
+    const o = e.target.closest('#postsList [data-open]');
+    if (o) openPost(o.dataset.open);
   });
-  flairs[0]?.classList.add('ll-chip-on');
 
   $('postSearch').addEventListener('input', e => { state.q = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(loadPosts, 300); });
-  $('searchHubBtn').addEventListener('click', () => $('postSearch').focus());
-  $('newPostBtn').addEventListener('click', newPost);
-  $('newPostPrompt').addEventListener('click', newPost);
+  ['createBtn', 'createBtn2', 'compose'].forEach(id => $(id).addEventListener('click', createPost));
+  $('radius').addEventListener('input', e => { state.radius = +e.target.value; $('radiusLabel').textContent = km(state.radius); });
+  $('radius').addEventListener('change', () => { loadPosts(); loadSide(); });
 
-  $('postsList').addEventListener('click', e => {
-    const v = e.target.closest('[data-vote]'); if (v) return vote(v);
-    const o = e.target.closest('[data-open]'); if (o) return openPost(o.dataset.open);
-    const s = e.target.closest('[data-share]');
-    if (s) { navigator.clipboard?.writeText(`${location.origin}${location.pathname}?post=${s.dataset.share}`); toast('Link copied'); }
+  const syncTheme = () => ($('themeIcon').textContent = document.documentElement.classList.contains('dark') ? 'light_mode' : 'dark_mode');
+  $('themeBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); syncTheme(); });
+
+  $('locBtn').addEventListener('click', async () => {
+    toast('Finding your location…');
+    try { loc = await LL.place.detect(); toast('Showing posts around you'); }
+    catch (err) { LL.place.reset(); loc = LL.place.get(); toast(err.message); }
+    renderUser(); loadPosts(); loadSide();
   });
 
-  markSort(); loadPosts(); loadSide();
+  // ---------- Start ----------
+  syncTheme(); renderUser(); loadPosts(); loadSide();
   if (qs.get('post')) openPost(qs.get('post'));
-  if (qs.get('place')) newPost();
+  if (qs.get('place') || qs.get('create')) createPost();
 })();

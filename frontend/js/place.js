@@ -68,7 +68,7 @@
   function drawMap(p) {
     const go = () => {
       const m = L.map('placeMap', { scrollWheelZoom: false }).setView([p.lat, p.lng], 16);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
+      LL.tiles(m);
       L.marker([p.lat, p.lng]).addTo(m).bindPopup(esc(p.name)).openPopup();
     };
     if (window.L) return go();

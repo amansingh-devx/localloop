@@ -102,7 +102,7 @@
     if (!window.L) return;
     if (!map) {
       map = L.map('map', { zoomControl: true, attributionControl: true });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      LL.tiles(map);
       markers = L.layerGroup().addTo(map);
     }
     markers.clearLayers();
