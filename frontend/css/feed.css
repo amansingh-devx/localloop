@@ -119,3 +119,4 @@ html:not(.dark) .rd-flair.collab { background: #DDF3E5; color: #1E6B3A; } html:n
   .rd-bottom a.ll-nav-active { color: var(--rd-brand) !important; }
 }
 .rd-right > * { flex-shrink: 0; }
+.rd-flair.campus { background: #12324A; color: #CFE6FF; } html:not(.dark) .rd-flair.campus { background: #DCEBF7; color: #154A73; }

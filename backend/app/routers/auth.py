@@ -10,7 +10,7 @@ from app.security import create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-INTERESTS = ("cafe", "food", "sports", "outdoors", "shopping", "study", "services")
+INTERESTS = ("cafe", "food", "sports", "outdoors", "shopping", "study", "services", "stay", "campus")
 
 
 class SignupIn(BaseModel):

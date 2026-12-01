@@ -12,7 +12,7 @@
   function placeCard(p) {
     const cat = CATEGORY[p.category];
     const hero = p.image_url
-      ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`
+      ? `<span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span><img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" style="position:absolute;inset:0" onerror="this.remove()">`
       : `<span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>`;
     const why = p.score_parts
       ? `Why am I seeing this? <b>${km(p.distance_m)} away</b>` +

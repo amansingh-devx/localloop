@@ -87,6 +87,7 @@ const LL = (() => {
     sports: { label: 'Sports', icon: 'sports_tennis', emoji: '🏸' }, outdoors: { label: 'Outdoors', icon: 'park', emoji: '🌊' },
     shopping: { label: 'Shopping', icon: 'shopping_bag', emoji: '🛒' }, study: { label: 'Study spot', icon: 'menu_book', emoji: '📚' },
     services: { label: 'Services', icon: 'build', emoji: '🛠️' },
+    stay: { label: 'PG & Flats', icon: 'apartment', emoji: '🏠' }, campus: { label: 'BMSIT Campus', icon: 'school', emoji: '🏫' },
   };
 
   function toast(msg) {

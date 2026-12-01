@@ -1,98 +1,122 @@
--- LocalLoop demo data around BMSIT&M, Avalahalli (Bengaluru)
+-- LocalLoop demo data: real places around BMSIT&M, Avalahalli (Bengaluru)
 -- Run AFTER schema.sql:  psql localloop -f database/seed.sql
 -- All demo accounts use the password:  password123
 --   Explorer:        aman@localloop.dev
---   Business owner:  owner@localloop.dev   (owns The Chai & Code Cafe)
--- Businesses other than public landmarks are fictional demo listings.
+--   Business owner:  owner@localloop.dev   (owns "The Chai & Code Cafe", the only fictional demo listing)
+--
+-- Coordinates: BMSIT&M is exact; most local shops/PGs are APPROXIMATE (placed from distances
+-- described by students). To fix a pin, open the place in Google Maps, copy its latitude/longitude
+-- and change the ST_MakePoint(longitude, latitude) values below.
+-- Photos: put your own photos in frontend/images/places/<name>.jpg (see the README there).
 
 TRUNCATE place_interactions, saved_places, votes, comments, posts, events,
          offers, places, users RESTART IDENTITY CASCADE;
 
 -- USERS
 INSERT INTO users (name, email, password_hash, role, interests) VALUES
-  ('Aman Kumar Singh', 'aman@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'explorer', '{"cafe","sports","study"}'),
-  ('Priya Nair', 'priya@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'explorer', '{"outdoors","food"}'),
-  ('Rahul Verma', 'rahul@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'explorer', '{"sports"}'),
-  ('Chai & Code (Owner)', 'owner@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'business', '{}'),
-  ('SmashZone (Owner)', 'smashzone@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'business', '{}'),
-  ('Sneha Rao', 'sneha@localloop.dev', 'pbkdf2_sha256$260000$8e61158d60917bb149bc404ecc0bebca$6f6178cf732137b2d088d6bd70bd9cc73402106ac4b5a21665d1626227ab6ace', 'explorer', '{"study","cafe"}');
+  ('Aman Kumar Singh', 'aman@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'explorer', '{"campus","food","study"}'),
+  ('Priya Nair', 'priya@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'explorer', '{"outdoors","food"}'),
+  ('Rahul Verma', 'rahul@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'explorer', '{"sports","food"}'),
+  ('Chai & Code (Owner)', 'owner@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'business', '{}'),
+  ('Rohan Shetty', 'rohan@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'explorer', '{"stay","shopping"}'),
+  ('Sneha Rao', 'sneha@localloop.dev', 'pbkdf2_sha256$260000$616855725c54135e41fa98e90bf27dbe$b9042c65179ea2d6b8e8ad07c6fe781051b0e1c7069adb2eff6def30e51ba931', 'explorer', '{"study","campus"}');
 
--- PLACES (location = ST_MakePoint(longitude, latitude))
-INSERT INTO places (owner_id, name, category, description, address, location, avg_price, tags, phone, opening_hours, image_url) VALUES
-  (4, 'The Chai & Code Cafe', 'cafe', 'Laptop-friendly cafe opposite the BMSIT main gate. Kulhad chai, filter coffee, Maggi and quick bites. Charging points at every table and a calm corner for studying.', 'Opp. BMSIT Main Gate, Avalahalli', ST_SetSRID(ST_MakePoint(77.569169, 13.134947), 4326)::geography, 120, '{"wifi","student-discount","charging","quiet","late-night"}', '+91 98450 11111', '8:00 AM - 11:30 PM', 'https://lh3.googleusercontent.com/aida-public/AB6AXuAf2AIoRNrh7266CQXcOunxK7Ru5gltnw0P2JJWGtYfysz3x8M_8KqpMijcwZyhf-qXHCtsEpQAMFdlGfWnXPaGcoBC7GSd1LRtdIdJUorn8roPVrtHttzmYToCFsvSDHkNcFUItwZ1zoRLF_lVwZXjgLt2-6h4d05sLm9NTypZGYToIlnHNvszM2Baa4s2cZ1T4biW4WPxfMAc0cQY_l9C1fOQPsh2H1Xb70oWicZfqiaW8z5A-rHIYw'),
-  (5, 'SmashZone Badminton Arena', 'sports', 'Four synthetic wooden badminton courts with evening slots. Non-marking shoes and rackets on rent. Book a court or find a partner.', 'Avalahalli Main Road', ST_SetSRID(ST_MakePoint(77.575626, 13.130905), 4326)::geography, 250, '{"badminton","courts","racket-rental","evening-slots"}', '+91 98450 22222', '6:00 AM - 11:00 PM', NULL),
-  (NULL, 'Avalahalli Lake Walking Trail', 'outdoors', 'Peaceful lake with a paved walking and running trail, bird watching spots and benches. Popular for evening walks, sunsets and photography.', 'Near Singanayakanahalli Road', ST_SetSRID(ST_MakePoint(77.56142, 13.141685), 4326)::geography, NULL, '{"walking","birds","sunset","free","photography"}', NULL, '5:30 AM - 6:30 PM', 'https://lh3.googleusercontent.com/aida-public/AB6AXuDgRRwC562psGgVW6S3ngQSqfsILPKlwLRrygjLEEZXKY6iBDH5gk_3n-mUgtMH1-GTt6dOKi-HqYvor5IAUDN-Zlf7aF105H_4FxmqveN6zncWt_5srX0FK5rXd47tyHzIGVszwwwZnObJlbLnGVLpXmehIWkhXFGTgMJEg3zo5U714_0ieQMh205Lndq_me1Iqc8ODq4ufMc4KGGgJDQMRfalsVxtD1Jll-UiaWBrKAdUF4qKHtcr2Q'),
-  (NULL, 'RMZ Galleria Mall', 'shopping', 'Shopping mall in Yelahanka New Town with a multiplex, food court, supermarket and stationery stores.', 'Yelahanka New Town', ST_SetSRID(ST_MakePoint(77.5963, 13.1007), 4326)::geography, 300, '{"mall","movies","food-court","groceries"}', NULL, '10:00 AM - 10:00 PM', NULL),
-  (NULL, 'Quiet Corner Study Library', 'study', 'Silent, air-conditioned reading room with day passes for students. Fast Wi-Fi, power sockets at every desk and lockers.', '2nd Cross, Avalahalli', ST_SetSRID(ST_MakePoint(77.566494, 13.128659), 4326)::geography, 50, '{"quiet","wifi","ac","charging","day-pass"}', '+91 98450 33333', '7:00 AM - 11:00 PM', NULL),
-  (NULL, 'Annapoorna Meals', 'food', 'Homestyle South Indian thali and North Indian meals at student-friendly prices. Unlimited rice and sambar at lunch.', 'Doddaballapur Road, near bus stop', ST_SetSRID(ST_MakePoint(77.567693, 13.136115), 4326)::geography, 90, '{"veg","thali","budget","lunch"}', '+91 98450 44444', '11:30 AM - 3:30 PM, 7:00 PM - 10:30 PM', NULL),
-  (NULL, 'Midnight Maggi Point', 'food', 'Late-night snack stall famous for cheese Maggi, bread omelette and masala chai. The go-to spot during exam season.', 'Back gate lane, Avalahalli', ST_SetSRID(ST_MakePoint(77.57046, 13.131624), 4326)::geography, 60, '{"late-night","budget","snacks","chai"}', NULL, '6:00 PM - 2:00 AM', NULL),
-  (NULL, 'Brew Lab Coffee Roasters', 'cafe', 'Specialty coffee bar with pour-overs and cold brew. Quiet music and big tables make it great for focused work sessions.', 'Yelahanka Old Town', ST_SetSRID(ST_MakePoint(77.574335, 13.118329), 4326)::geography, 220, '{"specialty-coffee","quiet","wifi","work-friendly"}', '+91 98450 55555', '9:00 AM - 10:00 PM', NULL),
-  (NULL, 'Campus Xerox & Stationery', 'services', 'Printing, photocopies, spiral binding, lab records and stationery. Prints from WhatsApp or email in minutes.', 'Next to BMSIT Main Gate', ST_SetSRID(ST_MakePoint(77.568247, 13.134588), 4326)::geography, 20, '{"printing","binding","stationery"}', '+91 98450 66666', '8:00 AM - 9:00 PM', NULL),
-  (NULL, 'FitZone Gym', 'sports', 'Gym with free weights, cardio machines and a student monthly plan. Trainers available in the evening.', 'Avalahalli Main Road', ST_SetSRID(ST_MakePoint(77.578024, 13.137193), 4326)::geography, 100, '{"gym","fitness","student-plan"}', '+91 98450 77777', '5:30 AM - 10:30 PM', NULL),
-  (NULL, 'Green Basket Mart', 'shopping', 'Neighbourhood supermarket for groceries, snacks, toiletries and daily needs. Home delivery within 2 km.', 'Avalahalli Cross', ST_SetSRID(ST_MakePoint(77.571567, 13.137642), 4326)::geography, 150, '{"groceries","daily-needs","delivery"}', '+91 98450 88888', '7:00 AM - 10:00 PM', NULL),
-  (NULL, 'Turf 7 Football Arena', 'sports', 'Floodlit 7-a-side football turf. Book by the hour for night games with your friends.', 'Kogilu Road', ST_SetSRID(ST_MakePoint(77.582637, 13.120125), 4326)::geography, 150, '{"football","turf","floodlights","night"}', '+91 98450 99999', '6:00 AM - 12:00 AM', NULL),
-  (NULL, 'Laptop Doctor Repairs', 'services', 'Laptop and phone repairs, screen and battery replacement, OS installs. Student discount on service charges.', 'Yelahanka New Town', ST_SetSRID(ST_MakePoint(77.584481, 13.110244), 4326)::geography, 500, '{"repair","laptop","phone","student-discount"}', '+91 98451 00000', '10:00 AM - 8:00 PM', NULL),
-  (NULL, 'Rooftop Bites', 'food', 'Rooftop restaurant with pizzas, burgers and mocktails. Good for birthdays and group hangouts.', 'Yelahanka New Town', ST_SetSRID(ST_MakePoint(77.589094, 13.105752), 4326)::geography, 300, '{"rooftop","group-hangout","pizza","birthday"}', NULL, '12:00 PM - 11:00 PM', NULL),
-  (NULL, 'Nandi Hills Sunrise Point', 'outdoors', 'Hill station about an hour away. Famous for sunrise views above the clouds, cycling routes and weekend trips.', 'Nandi Hills, Chikkaballapur', ST_SetSRID(ST_MakePoint(77.6835, 13.3702), 4326)::geography, NULL, '{"sunrise","trek","weekend-trip","cycling"}', NULL, '6:00 AM - 6:00 PM', NULL);
+-- PLACES
+INSERT INTO places (owner_id, name, category, description, address, location, avg_price, tags, opening_hours, image_url) VALUES
+  (4, 'The Chai & Code Cafe', 'cafe', 'DEMO LISTING (fictional business used to show the owner dashboard). Laptop-friendly cafe with chai, coffee and quick bites.', 'Demo listing, near BMSIT', ST_SetSRID(ST_MakePoint(77.570577, 13.134543), 4326)::geography, 120, '{"wifi","student-discount","charging","demo"}', '8:00 AM - 11:30 PM', '../images/places/chai-code.jpg'),
+  (NULL, 'Lab Block', 'campus', 'Engineering block with most of the department labs. The Lab Block Cafeteria is here too.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.568087, 13.133645), 4326)::geography, NULL, '{"labs","engineering-block","cafeteria-nearby"}', NULL, '../images/places/lab-block.jpg'),
+  (NULL, 'BSN Block', 'campus', 'One of the four engineering blocks with classrooms and department offices.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.567625, 13.132746), 4326)::geography, NULL, '{"classrooms","engineering-block"}', NULL, '../images/places/bsn-block.jpg'),
+  (NULL, 'Academic Block', 'campus', 'Main engineering academic block with classrooms and staff rooms.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.568732, 13.133195), 4326)::geography, NULL, '{"classrooms","engineering-block"}', NULL, '../images/places/academic-block.jpg'),
+  (NULL, 'Silver Jubilee Block', 'campus', 'Newer engineering block on campus with classrooms and seminar halls.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.568548, 13.132297), 4326)::geography, NULL, '{"classrooms","seminar-hall","engineering-block"}', NULL, '../images/places/silver-jubilee-block.jpg'),
+  (NULL, 'Architecture Block', 'campus', 'Separate block for the School of Architecture: studios and classrooms.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.567349, 13.134094), 4326)::geography, NULL, '{"architecture","studios"}', NULL, '../images/places/architecture-block.jpg'),
+  (NULL, 'Lab Block Cafeteria', 'campus', 'Campus cafeteria in the Lab Block. Quick snacks, meals, tea and coffee between classes. A favourite hangout.', 'Lab Block, BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.567948, 13.133779), 4326)::geography, 60, '{"cafeteria","hangout","snacks","budget"}', 'Campus hours', '../images/places/lab-block-cafeteria.jpg'),
+  (NULL, 'Kuteera', 'campus', 'Popular campus hangout spot to sit with friends between classes.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.568179, 13.132567), 4326)::geography, NULL, '{"hangout","seating","chill"}', 'Campus hours', '../images/places/kuteera.jpg'),
+  (NULL, 'Nandini Parlour', 'campus', 'Nandini milk parlour on campus: milkshakes, flavoured milk, ice cream and snacks. Classic hangout point.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.569009, 13.132926), 4326)::geography, 40, '{"hangout","milkshakes","ice-cream","budget"}', 'Campus hours', '../images/places/nandini-parlour.jpg'),
+  (NULL, 'Basketball Court', 'campus', 'Campus basketball court: evening games, practice and hanging out.', 'BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.567902, 13.132028), 4326)::geography, NULL, '{"sports","hangout","basketball"}', 'Campus hours', '../images/places/basketball-court.jpg'),
+  (NULL, 'Green Campus Benches', 'campus', 'Benches all around the green campus. You can almost always find a quiet place to sit, study or chat.', 'Across BMSIT&M campus', ST_SetSRID(ST_MakePoint(77.567164, 13.133375), 4326)::geography, NULL, '{"seating","quiet","green","study"}', 'Campus hours', '../images/places/green-benches.jpg'),
+  (NULL, 'Lotus Bay Restaurant', 'food', 'Good-vibes restaurant near campus with music and a chill ambience. Serves both North and South Indian food. Standard prices: not too high, not too low.', 'Near BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.573252, 13.129333), 4326)::geography, 250, '{"north-indian","south-indian","music","group-hangout","family"}', NULL, '../images/places/lotus-bay.jpg'),
+  (NULL, 'Raghav Chat Bhandar (RCB)', 'food', 'Local snack spot, fondly called RCB. Hostellers often make one meal of the day here: samosa, kachori, chole bhature, vada pav, plus juice, tea and coffee. A budget option.', 'Near BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.571223, 13.134363), 4326)::geography, 60, '{"snacks","chaat","budget","samosa","vada-pav","juice","tea"}', NULL, '../images/places/raghav-chat.jpg'),
+  (NULL, 'Om Momos', 'food', 'Chinese food and many different kinds of momos. Go-to when you''re craving momos.', 'Near Nagenahalli Gate', ST_SetSRID(ST_MakePoint(77.579064, 13.122775), 4326)::geography, 120, '{"momos","chinese","budget"}', NULL, '../images/places/om-momos.jpg'),
+  (NULL, 'Village Market', 'shopping', 'Decent, big grocery and convenience store with almost every essential you need. About 1 km from BMSIT, very useful for hostellers.', 'About 1 km from BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.575097, 13.127267), 4326)::geography, NULL, '{"groceries","daily-needs","essentials","hostellers"}', NULL, '../images/places/village-market.jpg'),
+  (NULL, 'The Big Market', 'shopping', 'Bigger store with a better collection than Village Market, but farther: about 2.5 km from college. Worth it for a big monthly shop.', 'Singanayakanahalli, Doddaballapur Road', ST_SetSRID(ST_MakePoint(77.551391, 13.148377), 4326)::geography, NULL, '{"groceries","supermarket","more-variety"}', NULL, '../images/places/big-market.jpg'),
+  (NULL, 'RMZ Galleria Mall', 'shopping', 'Shopping mall in Yelahanka New Town with a multiplex, food court and supermarket.', 'Yelahanka New Town', ST_SetSRID(ST_MakePoint(77.5963, 13.1007), 4326)::geography, 300, '{"mall","movies","food-court"}', '10:00 AM - 10:00 PM', '../images/places/rmz-galleria.jpg'),
+  (NULL, 'Printout Shop (next to Feken)', 'services', 'Printout-only shop opposite college, known as the shop next to Feken. Quick prints for assignments.', 'Opposite BMSIT main gate', ST_SetSRID(ST_MakePoint(77.570393, 13.133645), 4326)::geography, NULL, '{"printout","quick","opposite-college"}', NULL, '../images/places/printout-feken.jpg'),
+  (NULL, 'Stationery & Printout (Mandir lane)', 'services', 'Full-fledged stationery and printout shop in the lane beside the 2nd mandir. Very useful during CCA and report submissions when the college''s inner stationery is crowded.', 'Lane beside the 2nd mandir, near BMSIT', ST_SetSRID(ST_MakePoint(77.570854, 13.131489), 4326)::geography, NULL, '{"stationery","printout","binding","reports","cca"}', NULL, '../images/places/stationery-mandir-lane.jpg'),
+  (NULL, 'Comfort World PG', 'stay', 'PG hostel near the campus area. Boys and girls PGs are available around BMSIT.', 'Near BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.571961, 13.135351), 4326)::geography, NULL, '{"pg","hostel","near-campus"}', NULL, '../images/places/pg-comfort-world.jpg'),
+  (NULL, 'Om Sai PG', 'stay', 'PG hostel near the campus area. Boys and girls PGs are available around BMSIT.', 'Near BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.570762, 13.13598), 4326)::geography, NULL, '{"pg","hostel","near-campus"}', NULL, '../images/places/pg-om-sai.jpg'),
+  (NULL, 'Study Home PG', 'stay', 'PG hostel near the campus area. Boys and girls PGs are available around BMSIT.', 'Near BMSIT, Avalahalli', ST_SetSRID(ST_MakePoint(77.57233, 13.13086), 4326)::geography, NULL, '{"pg","hostel","near-campus"}', NULL, '../images/places/pg-study-home.jpg'),
+  (NULL, 'Ramky One North', 'stay', 'The best apartment option right next to college: a large gated community with 2 and 3 BHK flats, opposite BMSIT on Doddaballapur Main Road.', 'Opp. BMSIT, Doddaballapur Main Road, Avalahalli', ST_SetSRID(ST_MakePoint(77.571961, 13.134184), 4326)::geography, NULL, '{"apartments","gated-community","2bhk","3bhk","opposite-college"}', NULL, '../images/places/ramky-one-north.jpg'),
+  (NULL, 'SLV Fedora', 'stay', 'Apartment complex with 2 and 3 BHK flats, opposite BMSIT College.', 'Avalahalli Village, opp. BMSIT', ST_SetSRID(ST_MakePoint(77.57233, 13.132567), 4326)::geography, NULL, '{"apartments","2bhk","3bhk"}', NULL, '../images/places/slv-fedora.jpg'),
+  (NULL, 'Shriram Suhaana', 'stay', 'Apartment community in Avalahalli - Yelahanka with 2 BHK and larger flats.', 'Avalahalli - Yelahanka', ST_SetSRID(ST_MakePoint(77.577219, 13.125021), 4326)::geography, NULL, '{"apartments","gated-community"}', NULL, '../images/places/shriram-suhaana.jpg'),
+  (NULL, 'Vajram Tiara', 'stay', 'Apartment project on Doddaballapur Road near Avalahalli.', 'Doddaballapur Main Road, Avalahalli', ST_SetSRID(ST_MakePoint(77.574913, 13.128614), 4326)::geography, NULL, '{"apartments","gated-community"}', NULL, '../images/places/vajram-tiara.jpg'),
+  (NULL, 'Park opposite Village Market', 'outdoors', 'Small park opposite Village Market. Good for evening walks and to chill.', 'Opposite Village Market, Avalahalli', ST_SetSRID(ST_MakePoint(77.575466, 13.126997), 4326)::geography, NULL, '{"park","evening-walk","chill","free"}', NULL, '../images/places/park-village-market.jpg'),
+  (NULL, 'Nagenahalli Park', 'outdoors', 'Bigger park in Nagenahalli, a bit farther from college. Note: no lights at night time, so go before dark.', 'Nagenahalli', ST_SetSRID(ST_MakePoint(77.580447, 13.121877), 4326)::geography, NULL, '{"park","walking","bigger","no-lights-at-night","free"}', NULL, '../images/places/nagenahalli-park.jpg');
 
--- OFFERS (only on fictional demo businesses)
+-- OFFERS (only on the fictional demo business)
 INSERT INTO offers (place_id, title, description, valid_until) VALUES
-  (1, '15% off with BMSIT ID', 'Show your college ID card at the counter. Valid on all drinks and snacks.', CURRENT_DATE + 60),
-  (1, 'Exam Fuel Combo - Rs 99', 'Kulhad chai + cheese Maggi + cookie during exam weeks.', CURRENT_DATE + 20),
-  (2, 'Early bird court - Rs 150/hr', 'Weekday slots from 6 to 8 AM at a flat Rs 150 per hour.', CURRENT_DATE + 45),
-  (8, 'Monday buy 1 get 1', 'Buy any cold brew on Monday and get the second one free.', CURRENT_DATE + 30),
-  (9, 'Lab record printing Re 1/page', 'Black and white prints for lab records at Re 1 per page.', CURRENT_DATE + 90),
-  (10, 'Student monthly plan Rs 999', 'Full gym access for one month with a valid student ID.', CURRENT_DATE + 30);
+  (1, '15% off with college ID', 'Demo offer: show your college ID at the counter.', CURRENT_DATE + 60),
+  (1, 'Exam Fuel Combo - Rs 99', 'Demo offer: chai + Maggi + cookie during exam weeks.', CURRENT_DATE + 20);
 
 -- EVENTS (dates are relative to the day you load the data)
 INSERT INTO events (organizer_id, place_id, title, description, starts_at, ends_at, location) VALUES
-  (4, 1, 'HackAvalahalli kickoff meetup', 'Find teammates for the 24-hour college hackathon. Free chai for the first 30 people.', date_trunc('day', now()) + interval '2 days 17 hours', date_trunc('day', now()) + interval '2 days 19 hours', (SELECT location FROM places WHERE id = 1)),
-  (5, 2, 'Weekend doubles tournament', 'Open badminton doubles tournament. Rs 200 per team, prizes for the top 3.', date_trunc('day', now()) + interval '5 days 8 hours', date_trunc('day', now()) + interval '5 days 13 hours', (SELECT location FROM places WHERE id = 2)),
-  (2, 3, 'Saturday lake clean-up drive', 'Bring gloves and a water bottle. Bags provided. Breakfast after the drive.', date_trunc('day', now()) + interval '4 days 7 hours', date_trunc('day', now()) + interval '4 days 9 hours', (SELECT location FROM places WHERE id = 3)),
-  (6, 5, 'Silent study marathon', 'Six hours of focused group study before end-sems. Breaks every 90 minutes.', date_trunc('day', now()) + interval '1 day 9 hours', date_trunc('day', now()) + interval '1 day 15 hours', (SELECT location FROM places WHERE id = 5)),
-  (3, 12, 'Night football 7-a-side', 'Need 4 more players for a friendly match. Split the turf fee.', date_trunc('day', now()) + interval '3 days 20 hours', date_trunc('day', now()) + interval '3 days 22 hours', (SELECT location FROM places WHERE id = 12));
+  (1, 8, 'Hackathon team-up meetup', 'Looking for teammates for the next college hackathon? Meet at Kuteera after classes.', date_trunc('day', now()) + interval '2 days 16 hours', date_trunc('day', now()) + interval '2 days 17 hours 30 minutes', (SELECT location FROM places WHERE id = 8)),
+  (3, 10, '3v3 basketball evening', 'Friendly 3v3 games at the campus court. All levels welcome.', date_trunc('day', now()) + interval '1 day 17 hours', date_trunc('day', now()) + interval '1 day 19 hours', (SELECT location FROM places WHERE id = 10)),
+  (6, 11, 'Group study before CCA', 'Quiet group study on the green campus benches. Bring your notes.', date_trunc('day', now()) + interval '3 days 14 hours', date_trunc('day', now()) + interval '3 days 17 hours', (SELECT location FROM places WHERE id = 11)),
+  (2, 27, 'Evening walk and park clean-up', 'Short clean-up at the park opposite Village Market, then a walk. Bags provided.', date_trunc('day', now()) + interval '4 days 17 hours', date_trunc('day', now()) + interval '4 days 18 hours 30 minutes', (SELECT location FROM places WHERE id = 27)),
+  (4, 1, 'Demo: open mic night', 'Demo event hosted by the demo business account.', date_trunc('day', now()) + interval '5 days 19 hours', date_trunc('day', now()) + interval '5 days 21 hours', (SELECT location FROM places WHERE id = 1));
 
--- POSTS (community feed)
+-- POSTS (campus guide + local tips)
 INSERT INTO posts (author_id, place_id, title, body, category, location, created_at) VALUES
-  (1, 1, 'Best place to study near campus after 9 PM?', 'Library closes early during exams. Chai & Code stays open till 11:30 and has plugs at every table. Any other suggestions?', 'discussion', (SELECT location FROM places WHERE id = 1), now() - interval '3 hours'),
-  (3, 2, 'Anyone up for badminton at SmashZone today 6 PM?', 'Have one court booked for doubles. Need 2 more players, intermediate level. Rackets available.', 'collab', (SELECT location FROM places WHERE id = 2), now() - interval '5 hours'),
-  (2, 3, 'Streetlight near the lake trail entrance is not working', 'It has been dark near the trail gate for a week. Not safe for evening walkers. Reported to BBMP helpline, please add your voice.', 'issue', (SELECT location FROM places WHERE id = 3), now() - interval '1 day'),
-  (6, 5, 'Quiet Corner library is underrated', 'AC, silent, Rs 50 a day and super fast Wi-Fi. Perfect for end-sem prep.', 'recommendation', (SELECT location FROM places WHERE id = 5), now() - interval '2 days'),
-  (1, NULL, 'Selling: Engineering Graphics drafter + sheets', 'Used for one semester, good condition. Rs 300. DM or comment.', 'marketplace', ST_SetSRID(ST_MakePoint(77.5690, 13.1340), 4326)::geography, now() - interval '6 hours'),
-  (4, 1, 'HackAvalahalli kickoff at Chai & Code this week', 'Join us to form teams for the hackathon. First 30 people get free chai.', 'event', (SELECT location FROM places WHERE id = 1), now() - interval '10 hours'),
-  (3, 7, 'Midnight Maggi Point is back open', 'They were shut for renovation last week. Cheese Maggi is still Rs 60.', 'discussion', (SELECT location FROM places WHERE id = 7), now() - interval '20 hours'),
-  (2, NULL, 'Water supply cut in Avalahalli 2nd cross tomorrow?', 'Got a message about maintenance work from 10 AM to 4 PM. Can anyone confirm?', 'issue', ST_SetSRID(ST_MakePoint(77.5665, 13.1310), 4326)::geography, now() - interval '2 hours');
+  (6, 4, 'BMSIT campus guide: which block is where?', 'Engineering has 4 blocks: Lab Block, BSN Block, Academic Block and Silver Jubilee Block. Architecture has its own separate block. First-years: check your timetable for the block name, and use the map in LocalLoop to find it.', 'campus', (SELECT location FROM places WHERE id = 4), now() - interval '30 hours'),
+  (1, 8, 'Best hangout spots on campus', 'Kuteera, Nandini Parlour, the Basketball Court and the Lab Block Cafeteria. And there are benches all around the green campus, so you can always find a place to sit.', 'campus', (SELECT location FROM places WHERE id = 8), now() - interval '20 hours'),
+  (6, 19, 'Need printouts during CCA? Skip the campus rush', 'The college''s inner stationery gets very crowded around CCA and report submissions. Opposite college there''s the printout-only shop next to Feken, and the lane beside the 2nd mandir has a full stationery + printout shop.', 'campus', (SELECT location FROM places WHERE id = 19), now() - interval '8 hours'),
+  (5, 23, 'Flats near BMSIT: where to look', 'If you want an apartment instead of a PG, Ramky One North is the closest good option, right opposite college. Also check SLV Fedora, Shriram Suhaana and Vajram Tiara nearby.', 'recommendation', (SELECT location FROM places WHERE id = 23), now() - interval '50 hours'),
+  (5, 20, 'PGs near campus (boys and girls)', 'Comfort World, Om Sai and Study Home are PG options near the campus area. Both boys and girls PGs are available. Visit and check food and Wi-Fi before paying advance.', 'discussion', (SELECT location FROM places WHERE id = 20), now() - interval '44 hours'),
+  (3, 13, 'RCB = Raghav Chat Bhandar, not the cricket team', 'Budget option near college. Samosa, kachori, chole bhature, vada pav, plus juice, tea and coffee. Many hostellers skip one mess meal and eat here instead.', 'recommendation', (SELECT location FROM places WHERE id = 13), now() - interval '6 hours'),
+  (2, 12, 'Lotus Bay for a proper dinner with friends', 'Music, chill vibes, North and South Indian both. Prices are standard, not too high and not too low. Good for birthdays.', 'recommendation', (SELECT location FROM places WHERE id = 12), now() - interval '26 hours'),
+  (3, 14, 'Om Momos near Nagenahalli Gate', 'If you want Chinese or different varieties of momos, this is the place.', 'recommendation', (SELECT location FROM places WHERE id = 14), now() - interval '12 hours'),
+  (5, 15, 'Village Market vs The Big Market?', 'Village Market is about 1 km from college and has almost everything. The Big Market is about 2.5 km away but has a better collection. Village Market for daily needs, Big Market for the monthly shop.', 'discussion', (SELECT location FROM places WHERE id = 15), now() - interval '4 hours'),
+  (2, 28, 'Nagenahalli park has no lights at night', 'Bigger and nicer than the park opposite Village Market, but there are no lights after dark. Go before 6:30 PM, especially if you''re alone.', 'issue', (SELECT location FROM places WHERE id = 28), now() - interval '3 hours'),
+  (1, NULL, 'Selling: Engineering Graphics drafter + sheets', 'Used for one semester, good condition. Rs 300. Comment if interested.', 'marketplace', ST_SetSRID(ST_MakePoint(77.569194, 13.133465), 4326)::geography, now() - interval '9 hours'),
+  (3, 10, 'Anyone up for basketball after 5 today?', 'Need 3 more for a 3v3 at the campus court.', 'collab', (SELECT location FROM places WHERE id = 10), now() - interval '2 hours');
 
 -- VOTES (+1 / -1, one per user per post)
 INSERT INTO votes (user_id, post_id, value) VALUES
-  (2,1,1),(3,1,1),(6,1,1),(4,1,1),
-  (1,2,1),(6,2,1),
-  (1,3,1),(3,3,1),(4,3,1),(5,3,1),(6,3,1),
-  (1,4,1),(2,4,1),(3,4,1),
-  (6,5,1),(3,5,-1),
-  (1,6,1),(2,6,1),(3,6,1),(6,6,1),(5,6,1),
-  (1,7,1),(6,7,1),
-  (1,8,1);
+  (1,1,1),(2,1,1),(3,1,1),(5,1,1),(4,1,1),
+  (2,2,1),(3,2,1),(6,2,1),(5,2,1),
+  (1,3,1),(2,3,1),(3,3,1),(5,3,1),
+  (1,4,1),(2,4,1),(6,4,1),
+  (1,5,1),(6,5,1),(3,5,1),
+  (1,6,1),(2,6,1),(5,6,1),(6,6,1),(4,6,1),
+  (1,7,1),(3,7,1),(6,7,1),
+  (1,8,1),(6,8,1),
+  (1,9,1),(3,9,1),(6,9,1),
+  (1,10,1),(3,10,1),(5,10,1),(6,10,1),
+  (6,11,1),(3,11,-1),
+  (1,12,1);
 
 -- COMMENTS (parent_id makes a reply to another comment)
 INSERT INTO comments (post_id, author_id, parent_id, body) VALUES
-  (1, 6, NULL, 'Quiet Corner library on 2nd cross is open till 11 PM too.'),
-  (1, 1, 1,    'Thanks! Did not know about that one.'),
-  (2, 1, NULL, 'I am in. Intermediate level, see you at 6.'),
-  (3, 3, NULL, 'Same problem on the north side of the trail.'),
-  (3, 2, 4,    'Will add it to the complaint, thanks.'),
-  (6, 1, NULL, 'Count me in for the hackathon!'),
-  (8, 6, NULL, 'Yes, the BWSSB notice was in the WhatsApp group.');
+  (1, 2, NULL, 'Where is the Architecture block exactly?'),
+  (1, 6, 1,    'It is a separate block, check the campus pins on the map.'),
+  (2, 3, NULL, 'Nandini milkshake after labs is a must.'),
+  (3, 1, NULL, 'The mandir lane shop also does spiral binding for reports.'),
+  (6, 1, NULL, 'Chole bhature there is the best budget meal around.'),
+  (6, 2, 5,    'Agreed, and the masala chai.'),
+  (9, 6, NULL, 'Village Market is enough for most things honestly.'),
+  (10, 3, NULL, 'Same experience. The park opposite Village Market is safer in the evening.');
 
 -- SAVED PLACES
-INSERT INTO saved_places (user_id, place_id) VALUES (1,1),(1,5),(2,3),(6,5),(6,8),(3,2),(3,12);
+INSERT INTO saved_places (user_id, place_id) VALUES (1,13),(1,7),(2,12),(6,11),(5,15),(3,10),(5,23);
 
--- PLACE INTERACTIONS (14 days of demo analytics so the owner dashboard has data)
+-- PLACE INTERACTIONS (14 days of demo activity: owner analytics + "popular" ranking)
 INSERT INTO place_interactions (place_id, user_id, action, created_at)
 SELECT p.place_id, NULL, p.action, now() - (random() * interval '14 days')
-FROM (VALUES (1,'view',260),(1,'save',38),(1,'directions',64),(1,'call',12),(1,'offer_claim',27),
-             (2,'view',140),(2,'save',15),(2,'directions',41),(2,'call',9),(2,'offer_claim',8),
-             (3,'view',120),(5,'view',90),(7,'view',75),(8,'view',60),(9,'view',55),(6,'view',50),
-             (12,'view',45),(4,'view',40),(10,'view',30),(11,'view',25),(13,'view',20),(14,'view',18),(15,'view',15))
+FROM (VALUES (1,'view',220),(1,'save',30),(1,'directions',55),(1,'call',10),(1,'offer_claim',24),
+             (13,'view',190),(7,'view',170),(15,'view',150),(9,'view',140),
+             (8,'view',120),(19,'view',110),(12,'view',100),(14,'view',90),
+             (23,'view',80),(18,'view',75),(10,'view',70),(20,'view',60),
+             (16,'view',55),(27,'view',45),(21,'view',40),(22,'view',35),
+             (11,'view',35),(4,'view',30),(28,'view',25))
      AS p(place_id, action, n),
      LATERAL generate_series(1, p.n);

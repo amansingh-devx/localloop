@@ -13,6 +13,7 @@
     issue: { name: 'LocalIssues', icon: 'report', about: 'Streetlights, water, garbage, roads: civic problems in your area.' },
     recommendation: { name: 'Reviews', icon: 'reviews', about: 'Honest reviews of local spots.' },
     marketplace: { name: 'Marketplace', icon: 'sell', about: 'Buy, sell and give away things to neighbours.' },
+    campus: { name: 'BMSITCampus', icon: 'school', about: 'Campus guide: blocks, canteens, hangouts and tips for BMSIT&M students.' },
   };
   let timer;
 
@@ -57,7 +58,7 @@
         <span>•</span><span>u/${esc(p.author.split(' ')[0].toLowerCase())}${p.author_role === 'business' ? ' 🏪' : ''}</span></div>
       <h3 class="rd-title">${esc(p.title)}</h3>
       ${p.body ? `<p class="rd-body">${esc(p.body)}</p>` : ''}
-      ${p.place_image ? `<div class="rd-media"><img src="${esc(p.place_image)}" alt="${esc(p.place_name)}" loading="lazy"></div>` : ''}
+      ${p.place_image ? `<div class="rd-media"><img src="${esc(p.place_image)}" alt="${esc(p.place_name)}" loading="lazy" onerror="this.parentElement.remove()"></div>` : ''}
       <div class="rd-actions">
         ${vote(p)}
         <button class="rd-pill" data-open="${p.id}"><span class="material-symbols-outlined">chat_bubble</span>${p.comment_count}</button>
@@ -128,7 +129,7 @@
         <button class="rd-icon" data-close>${icon('close')}</button></div>
       <h2 class="rd-title" style="font-size:22px">${esc(post.title)}</h2>
       ${post.body ? `<p style="font-size:15px;line-height:1.6;white-space:pre-wrap;margin:.25rem 0 .75rem">${esc(post.body)}</p>` : ''}
-      ${post.place_image ? `<div class="rd-media"><img src="${esc(post.place_image)}" alt=""></div>` : ''}
+      ${post.place_image ? `<div class="rd-media"><img src="${esc(post.place_image)}" alt="" onerror="this.parentElement.remove()"></div>` : ''}
       <div class="rd-actions">${vote(post)}
         ${post.place_name ? `<a class="rd-pill" href="place-details.html?id=${post.place_id}"><span class="material-symbols-outlined">location_on</span>${esc(post.place_name)}</a>` : ''}</div>
       <form id="commentForm" class="ll-form" style="margin-top:1rem">

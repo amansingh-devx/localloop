@@ -11,7 +11,8 @@ from app.routers.places import PLACE_COLUMNS
 router = APIRouter(prefix="/api", tags=["discover"])
 
 LABELS = {"cafe": "cafes", "food": "food spots", "sports": "sports", "outdoors": "outdoor spots",
-          "shopping": "shopping", "study": "study spots", "services": "local services"}
+          "shopping": "shopping", "study": "study spots", "services": "local services",
+          "stay": "PGs & flats", "campus": "campus spots"}
 
 
 def _taste_profile(user: dict | None) -> tuple[Counter, Counter]:

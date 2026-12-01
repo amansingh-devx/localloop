@@ -18,8 +18,8 @@
 
     root.innerHTML = `
       <section class="ll-card">
-        <div class="ll-hero" style="height:14rem">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`
-          : `<span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>`}
+        <div class="ll-hero" style="height:14rem"><span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>
+          ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" style="position:absolute;inset:0" onerror="this.remove()">` : ''}
           <div class="ll-badges"><span class="ll-badge">${cat.emoji} ${cat.label}</span><span class="ll-badge">${price(p.avg_price)}</span>
             <span class="ll-badge">${icon('near_me')} ${km(p.distance_m)} · ${walk(p.distance_m)}</span></div></div>
         <div class="ll-card-body">

@@ -9,7 +9,7 @@ from app.deps import Location, current_user, current_user_optional
 
 router = APIRouter(prefix="/api/posts", tags=["community"])
 
-POST_CATEGORIES = ("discussion", "event", "collab", "issue", "recommendation", "marketplace")
+POST_CATEGORIES = ("discussion", "event", "collab", "issue", "recommendation", "marketplace", "campus")
 
 POST_COLUMNS = f"""
     p.id, p.title, p.body, p.category, p.created_at, p.place_id,

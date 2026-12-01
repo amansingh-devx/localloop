@@ -10,7 +10,7 @@ from app.deps import Location, business_user, current_user, current_user_optiona
 
 router = APIRouter(prefix="/api", tags=["places"])
 
-CATEGORIES = ("cafe", "food", "sports", "outdoors", "shopping", "study", "services")
+CATEGORIES = ("cafe", "food", "sports", "outdoors", "shopping", "study", "services", "stay", "campus")
 
 PLACE_COLUMNS = f"""
     p.id, p.name, p.category, p.description, p.address, p.avg_price, p.tags,

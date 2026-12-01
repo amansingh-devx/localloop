@@ -25,8 +25,8 @@ CREATE TABLE places (
     owner_id      INT REFERENCES users(id) ON DELETE SET NULL,
     name          TEXT NOT NULL,
     category      TEXT NOT NULL
-                  CHECK (category IN ('cafe', 'food', 'sports', 'outdoors',
-                                      'shopping', 'study', 'services')),
+                  CHECK (category IN ('cafe', 'food', 'sports', 'outdoors', 'shopping',
+                                      'study', 'services', 'stay', 'campus')),
     description   TEXT,
     address       TEXT,
     location      GEOGRAPHY(POINT, 4326) NOT NULL,   -- (longitude, latitude) in WGS 84
@@ -34,7 +34,7 @@ CREATE TABLE places (
     tags          TEXT[] NOT NULL DEFAULT '{}',       -- e.g. {wifi, student-discount, quiet}
     phone         TEXT,
     opening_hours TEXT,
-    image_url     TEXT,
+    image_url     TEXT,                               -- e.g. ../images/places/lotus-bay.jpg (real photos only)
     embedding     REAL[],                             -- sentence embedding for semantic search (filled by a script)
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -75,7 +75,7 @@ CREATE TABLE posts (
     body       TEXT,
     category   TEXT NOT NULL DEFAULT 'discussion'
                CHECK (category IN ('discussion', 'event', 'collab', 'issue',
-                                   'recommendation', 'marketplace')),
+                                   'recommendation', 'marketplace', 'campus')),
     location   GEOGRAPHY(POINT, 4326) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

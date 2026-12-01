@@ -84,6 +84,7 @@ Restart uvicorn. `/api/health` shows `"semantic_search": true`, and a search lik
 | GET | `/api/business/places/{id}/analytics` | Owner analytics |
 | POST | `/api/places`, `/api/business/places/{id}/offers` | List a place, publish offers |
 
-Businesses other than public landmarks in the seed data are fictional demo listings.
+## Demo data
+`database/seed.sql` holds real places around BMSIT&M and Avalahalli (campus blocks and hangouts, eateries, PGs, apartments, markets, parks, print shops) plus campus-guide posts in `l/BMSITCampus`. BMSIT's location is exact; most local shop and PG pins are approximate (the file explains how to correct them). "The Chai & Code Cafe" is the only fictional listing, used to demo the owner dashboard. Add your own photos in `frontend/images/places/`.
 
 UI screens adapted from the team's initial Stitch prototype by Sathya Shivani.
