@@ -6,7 +6,7 @@ Then open:  http://127.0.0.1:8000        (the app)
 """
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from app import semantic
@@ -29,6 +29,15 @@ def health():
     row = fetch_one("SELECT version() AS db, postgis_version() AS postgis")
     return {"status": "ok", "database": row["db"], "postgis": row["postgis"],
             "semantic_search": semantic.ENABLED}
+
+
+@app.middleware("http")
+async def no_stale_frontend(request: Request, call_next):
+    """Tell the browser to re-check frontend files on every load, so edits show up immediately."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 # Serve the frontend from the same server, so the pages can call /api/... directly.

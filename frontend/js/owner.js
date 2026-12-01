@@ -23,7 +23,7 @@
     root.innerHTML = `
       <div class="ll-between" style="align-items:center">
         <div><h2 class="ll-title" style="font-size:24px">${esc(current.name)}</h2>
-          <span class="ll-sub">${CATEGORY[current.category].emoji} ${CATEGORY[current.category].label} · saved by ${data.saved_by} people ·
+          <span class="ll-sub">${LL.cat(current.category).emoji} ${LL.cat(current.category).label} · saved by ${data.saved_by} people ·
           <a class="ll-link" href="place-details.html?id=${current.id}">View public page →</a></span></div>
         <div class="ll-row">
           ${places.length > 1 ? `<select class="ll-select" id="placeSelect" style="width:auto">${places.map(p => `<option value="${p.id}" ${p.id === current.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}

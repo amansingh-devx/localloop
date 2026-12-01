@@ -87,7 +87,7 @@
         <span>${LL.when(e.starts_at)}</span><b>${esc(e.title)}</b><span>${esc(e.place_name || 'Nearby')} · ${km(e.distance_m)}</span></a>`).join('')
         || '<p class="rd-muted">No upcoming events nearby.</p>';
       $('sidePlaces').innerHTML = places.places.map(x => `<a class="rd-side-item" href="place-details.html?id=${x.id}">
-        <b>${LL.CATEGORY[x.category].emoji} ${esc(x.name)}</b><span>${km(x.distance_m)} · ${x.saves} saves</span></a>`).join('');
+        <b>${LL.cat(x.category).emoji} ${esc(x.name)}</b><span>${km(x.distance_m)} · ${x.saves} saves</span></a>`).join('');
     } catch (err) { console.warn(err); }
   }
 

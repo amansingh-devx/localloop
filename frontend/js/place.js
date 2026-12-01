@@ -10,7 +10,7 @@
   $('backBtn').onclick = () => (history.length > 1 ? history.back() : (location.href = 'home.html'));
 
   function render(p) {
-    const cat = CATEGORY[p.category];
+    const cat = LL.cat(p.category);
     document.title = `${p.name} | LocalLoop`;
     $('headerAddress').textContent = p.address || cat.label;
     $('bookmarkBtn').classList.toggle('ll-nav-active', p.saved);

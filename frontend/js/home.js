@@ -10,7 +10,7 @@
 
   // ---------- Cards ----------
   function placeCard(p) {
-    const cat = CATEGORY[p.category];
+    const cat = LL.cat(p.category);
     const hero = p.image_url
       ? `<span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span><img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" style="position:absolute;inset:0" onerror="this.remove()">`
       : `<span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>`;
@@ -47,7 +47,7 @@
 
   const miniCard = p => `<a class="ll-card" href="place-details.html?id=${p.id}" style="text-decoration:none">
       <div class="ll-card-body" style="gap:.35rem">
-        <span class="ll-flair">${CATEGORY[p.category].emoji} ${CATEGORY[p.category].label}</span>
+        <span class="ll-flair">${LL.cat(p.category).emoji} ${LL.cat(p.category).label}</span>
         <b style="font-size:14px">${esc(p.name)}</b>
         <span class="ll-sub">${km(p.distance_m)} · ${price(p.avg_price)}</span>
         <span class="ll-why">${esc(p.reason)}</span></div></a>`;
@@ -111,7 +111,7 @@
     L.circleMarker([state.loc.lat, state.loc.lng], { radius: 6, color: '#fff', fillColor: '#790D16', fillOpacity: 1, weight: 2 })
       .bindTooltip(state.loc.label || 'You').addTo(markers);
     places.forEach(p => L.marker([p.lat, p.lng]).bindPopup(
-      `<b>${esc(p.name)}</b><br>${CATEGORY[p.category].label} · ${km(p.distance_m)}<br><a href="place-details.html?id=${p.id}">Open</a>`).addTo(markers));
+      `<b>${esc(p.name)}</b><br>${LL.cat(p.category).label} · ${km(p.distance_m)}<br><a href="place-details.html?id=${p.id}">Open</a>`).addTo(markers));
     map.fitBounds(meMarker.getBounds(), { padding: [10, 10] });
   }
 

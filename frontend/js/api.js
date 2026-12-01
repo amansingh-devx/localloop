@@ -90,6 +90,9 @@ const LL = (() => {
     stay: { label: 'PG & Flats', icon: 'apartment', emoji: '🏠' }, campus: { label: 'BMSIT Campus', icon: 'school', emoji: '🏫' },
   };
 
+  /** Category info with a safe fallback, so a new category never breaks a page. */
+  const cat = key => CATEGORY[key] || { label: key, icon: 'place', emoji: '📍' };
+
   function toast(msg) {
     let t = document.getElementById('ll-toast');
     if (!t) { t = Object.assign(document.createElement('div'), { id: 'll-toast', className: 'll-toast' }); document.body.appendChild(t); }
@@ -128,5 +131,5 @@ const LL = (() => {
     });
   }
 
-  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, tiles, wireNav, CATEGORY, BMSIT };
+  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, tiles, wireNav, CATEGORY, cat, BMSIT };
 })();
