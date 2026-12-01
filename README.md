@@ -90,3 +90,11 @@ Restart uvicorn. `/api/health` shows `"semantic_search": true`, and a search lik
 `database/seed.sql` holds real places around BMSIT&M and Avalahalli (campus blocks and hangouts, eateries, PGs, apartments, markets, parks, print shops) plus campus-guide posts in `l/BMSITCampus`. BMSIT's location is exact; most local shop and PG pins are approximate (the file explains how to correct them). "The Chai & Code Cafe" is the only fictional listing, used to demo the owner dashboard. Add your own photos in `frontend/images/places/`.
 
 The first clickable prototype (Stitch) was made by Sathya Shivani; the current UI is the LoopSquare design.
+
+## Deploying (free): Render + Neon
+
+1. Neon: create a project, then copy the connection string from **Connect** (it starts with `postgresql://`).
+2. Render: **New → Blueprint**, pick this repo, paste the Neon string as `DATABASE_URL`, then click **Deploy**.
+3. On first start the app creates the tables and demo data by itself. The first visit after a quiet spell takes ~30-50 s (free plan).
+
+Note: on the free plan, photos uploaded through the app are lost when the service restarts. Put permanent photos in `frontend/images/places/`.
