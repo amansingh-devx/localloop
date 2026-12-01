@@ -104,6 +104,7 @@
       map = L.map('map', { zoomControl: true, attributionControl: true });
       LL.tiles(map);
       markers = L.layerGroup().addTo(map);
+      map.setView([state.loc.lat, state.loc.lng], 14);   // a circle needs a map view before we can fit to it
     }
     markers.clearLayers();
     if (meMarker) meMarker.remove();
