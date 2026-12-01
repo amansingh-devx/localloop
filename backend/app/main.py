@@ -7,6 +7,7 @@ Then open:  http://127.0.0.1:8000        (the app)
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import semantic
@@ -39,6 +40,28 @@ async def no_stale_frontend(request: Request, call_next):
     if not request.url.path.startswith("/api"):
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+# Old prototype pages (and the site root) always land on the current screens,
+# even if a browser remembered an old address.
+OLD_PAGES = {"welcome": "community", "choose-role": "community", "home": "places",
+             "place-details": "place", "owner-dashboard": "business", "lake-status": "places"}
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/pages/community.html")
+
+
+def _redirect_to(target: str):
+    def handler(request: Request):
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"/pages/{target}.html{query}")
+    return handler
+
+
+for _old, _new in OLD_PAGES.items():
+    app.add_api_route(f"/pages/{_old}.html", _redirect_to(_new), include_in_schema=False)
 
 
 # Serve the frontend from the same server, so the pages can call /api/... directly.
