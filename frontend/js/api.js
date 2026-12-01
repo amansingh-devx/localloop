@@ -62,7 +62,9 @@ const LL = (() => {
         if (!navigator.geolocation) return reject(new Error('Location is not supported in this browser'));
         navigator.geolocation.getCurrentPosition(
           p => { const loc = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), label: 'Your location' }; place.set(loc); resolve(loc); },
-          () => reject(new Error('Location permission denied. Using BMSIT as your area.')),
+          err => reject(new Error(err.code === 1
+            ? 'Location blocked. Allow it in the address-bar 🔒 icon, and on Mac: System Settings → Privacy & Security → Location Services → turn on your browser.'
+            : 'Could not get your location (try near a window or on Wi-Fi). Using BMSIT for now.')),
           { enableHighAccuracy: true, timeout: 10000 });
       });
     },

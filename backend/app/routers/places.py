@@ -150,6 +150,19 @@ def track(place_id: int, body: TrackIn, user: dict | None = Depends(current_user
     return {"ok": True}
 
 
+class PhotoIn(BaseModel):
+    image_url: str = Field(pattern=UPLOAD_URL_PATTERN)
+
+
+@router.post("/places/{place_id}/photo")
+def set_photo(place_id: int, body: PhotoIn, user: dict = Depends(current_user)):
+    """Any logged-in local can add a real photo (uploaded via /api/uploads) to a place."""
+    row = execute("UPDATE places SET image_url = %s WHERE id = %s RETURNING id", (body.image_url, place_id))
+    if not row:
+        raise HTTPException(404, "Place not found")
+    return {"image_url": body.image_url}
+
+
 @router.get("/me/saved")
 def my_saved(loc: Location = Depends(), user: dict = Depends(current_user)):
     return fetch_all(

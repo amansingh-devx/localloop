@@ -28,6 +28,8 @@
             <a class="rd-pill" id="dirBtn" target="_blank" rel="noopener" href="${LL.directionsUrl(p.lat, p.lng)}">${icon('directions')} Directions</a>
             ${p.phone ? `<a class="rd-pill" id="callBtn" href="tel:${esc(p.phone.replace(/\s/g, ''))}">${icon('call')} Call</a>` : ''}
             <button class="rd-pill" id="saveBtn">${icon('bookmark')} ${p.saved ? 'Saved' : 'Save'}</button>
+            <label class="rd-pill" style="cursor:pointer">${icon('add_a_photo')} ${p.image_url && p.image_url.startsWith('/uploads/') ? 'Change photo' : 'Add photo'}
+              <input type="file" id="photoInput" accept="image/*" hidden></label>
             <button class="rd-pill" id="shareBtn">${icon('share')} Share</button>
             <a class="rd-pill" href="community.html?place=${p.id}&name=${encodeURIComponent(p.name)}">${icon('edit')} Post about it</a>
           </div>
@@ -83,6 +85,16 @@
     if (claim) { track('offer_claim'); claim.disabled = true; claim.textContent = '✓ Claimed: show this screen at the counter'; }
   });
   $('dirBtnSide').addEventListener('click', () => track('directions'));
+  root.addEventListener('change', async e => {
+    if (e.target.id !== 'photoInput' || !e.target.files[0]) return;
+    if (!LL.requireLogin()) return;
+    try {
+      toast('Uploading photo…');
+      const url = await LL.upload(e.target.files[0]);
+      await api(`/places/${id}/photo`, { method: 'POST', body: { image_url: url } });
+      toast('Photo added. Thanks for helping locals!'); load();
+    } catch (err) { toast(err.message); }
+  });
   window.addEventListener('ll:refresh', () => load());
 
   function load() {
