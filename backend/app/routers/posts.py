@@ -6,13 +6,14 @@ from pydantic import BaseModel, Field
 
 from app.db import LAT_LNG, USER_POINT, execute, fetch_all, fetch_one
 from app.deps import Location, current_user, current_user_optional
+from app.routers.uploads import UPLOAD_URL_PATTERN
 
 router = APIRouter(prefix="/api/posts", tags=["community"])
 
 POST_CATEGORIES = ("discussion", "event", "collab", "issue", "recommendation", "marketplace", "campus")
 
 POST_COLUMNS = f"""
-    p.id, p.title, p.body, p.category, p.created_at, p.place_id,
+    p.id, p.title, p.body, p.category, p.image_url, p.created_at, p.place_id,
     {LAT_LNG.format(col='p.location')},
     u.id AS author_id, u.name AS author, u.role AS author_role, pl.name AS place_name, pl.image_url AS place_image,
     ST_Distance(p.location, {USER_POINT}) AS distance_m,
@@ -74,6 +75,7 @@ class PostIn(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     body: str | None = Field(None, max_length=5000)
     category: Literal[POST_CATEGORIES] = "discussion"
+    image_url: str | None = Field(None, pattern=UPLOAD_URL_PATTERN)
     place_id: int | None = None
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
@@ -85,8 +87,8 @@ def create_post(body: PostIn, user: dict = Depends(current_user)):
     if body.place_id is None and (body.lat is None or body.lng is None):
         raise HTTPException(422, "Give a place_id or your lat/lng")
     row = execute(
-        """INSERT INTO posts (author_id, place_id, title, body, category, location)
-           VALUES (%(uid)s, %(place_id)s, %(title)s, %(body)s, %(category)s,
+        """INSERT INTO posts (author_id, place_id, title, body, category, image_url, location)
+           VALUES (%(uid)s, %(place_id)s, %(title)s, %(body)s, %(category)s, %(image_url)s,
                    coalesce((SELECT location FROM places WHERE id = %(place_id)s),
                             ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326)::geography))
            RETURNING id""",

@@ -1,0 +1,60 @@
+/* Log in / sign up, and the profile card when already logged in. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const next = qs.get('next');
+  let mode = qs.get('mode') === 'signup' || (qs.get('role') === 'business' && !LL.session.token) ? 'signup' : 'login';
+  Shell.mount({ active: 'profile' });
+
+  $('interests').innerHTML = Object.entries(LL.CATEGORY).map(([k, c]) =>
+    `<label class="rd-chip-btn"><input type="checkbox" value="${k}" hidden> ${c.emoji} ${c.label}</label>`).join('');
+  $('interests').addEventListener('change', e => e.target.closest('label').classList.toggle('on', e.target.checked));
+  if (qs.get('role') === 'business') document.querySelector('input[value="business"]').checked = true;
+  document.querySelectorAll('input[name="role"]').forEach(r => r.addEventListener('change', () => {
+    $('interestsBox').hidden = document.querySelector('input[name="role"]:checked').value === 'business';
+  }));
+
+  function showProfile() {
+    const u = LL.session.user;
+    $('profile').hidden = !u; $('authBox').hidden = !!u;
+    if (!u) return;
+    $('pAvatar').textContent = Shell.initials(u.name);
+    $('pName').textContent = u.name; $('pEmail').textContent = u.email;
+    $('pRole').textContent = u.role === 'business' ? '🏪 Business owner' : '🧭 Student / resident';
+    $('ownerLink').hidden = u.role !== 'business';
+    if (qs.get('role') === 'business' && u.role !== 'business') {
+      $('pRole').insertAdjacentHTML('afterend', '<p class="rd-muted">The business dashboard needs a business account. Log out and sign up as a business owner.</p>');
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('tabLogin').classList.toggle('on', m === 'login'); $('tabSignup').classList.toggle('on', m === 'signup');
+    $('signupOnly').hidden = m !== 'signup';
+    $('submitBtn').textContent = m === 'login' ? 'Log in' : 'Create account';
+    $('err').textContent = '';
+  }
+  $('tabLogin').onclick = () => setMode('login');
+  $('tabSignup').onclick = () => setMode('signup');
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('err').textContent = ''; $('submitBtn').disabled = true;
+    const body = { email: $('email').value.trim(), password: $('password').value };
+    try {
+      if (mode === 'signup') Object.assign(body, {
+        name: $('name').value.trim(), role: document.querySelector('input[name="role"]:checked').value,
+        interests: [...document.querySelectorAll('#interests input:checked')].map(i => i.value) });
+      const res = await LL.api(mode === 'login' ? '/auth/login' : '/auth/signup', { method: 'POST', body });
+      LL.session.save(res);
+      LL.toast(`Welcome, ${res.user.name.split(' ')[0]}!`);
+      setTimeout(() => (location.href = next || (res.user.role === 'business' ? 'business.html' : 'community.html')), 500);
+    } catch (err) { $('err').textContent = err.message; }
+    finally { $('submitBtn').disabled = false; }
+  });
+
+  $('logoutBtn').onclick = () => { LL.session.clear(); location.reload(); };
+  setMode(mode);
+  showProfile();
+  if (LL.session.token) LL.api('/auth/me').catch(() => { LL.session.clear(); showProfile(); });
+})();

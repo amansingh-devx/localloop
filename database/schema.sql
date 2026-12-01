@@ -76,6 +76,7 @@ CREATE TABLE posts (
     category   TEXT NOT NULL DEFAULT 'discussion'
                CHECK (category IN ('discussion', 'event', 'collab', 'issue',
                                    'recommendation', 'marketplace', 'campus')),
+    image_url  TEXT,                                -- uploaded photo, e.g. /uploads/<random>.jpg
     location   GEOGRAPHY(POINT, 4326) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

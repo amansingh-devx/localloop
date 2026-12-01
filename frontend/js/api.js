@@ -117,11 +117,23 @@ const LL = (() => {
       { maxZoom: 20, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }).addTo(map);
   }
 
+  /** Upload a photo the user picked; resolves to its URL (/uploads/...). */
+  function upload(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type.startsWith('image/')) return reject(new Error('Please pick a photo'));
+      if (file.size > 5 * 1024 * 1024) return reject(new Error('Photo is too large (max 5 MB)'));
+      const reader = new FileReader();
+      reader.onload = () => api('/uploads', { method: 'POST', body: { data: reader.result } }).then(r => resolve(r.url), reject);
+      reader.onerror = () => reject(new Error('Could not read that file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
   function directionsUrl(lat, lng) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
 
   /** Wires the bottom navigation bar (same five tabs on every page). */
   function wireNav(active) {
-    const routes = { feed: 'community.html', discover: 'home.html', post: 'community.html?create=1', saved: 'home.html?view=saved', profile: 'auth.html' };
+    const routes = { feed: 'community.html', discover: 'places.html', post: 'community.html?create=1', saved: 'places.html?view=saved', profile: 'auth.html' };
     document.querySelectorAll('nav a').forEach(a => {
       const key = (a.textContent || '').trim().toLowerCase().split(/\s+/).pop();
       if (routes[key]) {
@@ -131,5 +143,5 @@ const LL = (() => {
     });
   }
 
-  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, tiles, wireNav, CATEGORY, cat, BMSIT };
+  return { api, session, place, requireLogin, esc, km, walk, ago, when, price, icon, toast, modal, directionsUrl, tiles, wireNav, upload, CATEGORY, cat, BMSIT };
 })();

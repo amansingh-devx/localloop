@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app import ranking, semantic
 from app.db import LAT_LNG, USER_POINT, execute, fetch_all, fetch_one
 from app.deps import Location, business_user, current_user, current_user_optional
+from app.routers.uploads import UPLOAD_URL_PATTERN
 
 router = APIRouter(prefix="/api", tags=["places"])
 
@@ -170,7 +171,7 @@ class PlaceIn(BaseModel):
     tags: list[str] = []
     phone: str | None = None
     opening_hours: str | None = None
-    image_url: str | None = None
+    image_url: str | None = Field(None, pattern=UPLOAD_URL_PATTERN)
 
 
 @router.post("/places", status_code=201)

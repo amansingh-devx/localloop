@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.db import LAT_LNG, execute, fetch_all, fetch_one
 from app.deps import business_user
+from app.routers.uploads import UPLOAD_URL_PATTERN
 
 router = APIRouter(prefix="/api/business", tags=["business"])
 
@@ -25,7 +26,8 @@ def _own_place(place_id: int, user: dict) -> dict:
 @router.get("/places")
 def my_places(user: dict = Depends(business_user)):
     return fetch_all(
-        f"""SELECT p.id, p.name, p.category, p.address, p.avg_price, p.tags, {LAT_LNG.format(col='p.location')}
+        f"""SELECT p.id, p.name, p.category, p.address, p.avg_price, p.tags, p.description, p.opening_hours, p.image_url,
+                   {LAT_LNG.format(col='p.location')}
             FROM places p WHERE p.owner_id = %s ORDER BY p.created_at""",
         (user["id"],),
     )
@@ -97,3 +99,21 @@ def delete_offer(offer_id: int, user: dict = Depends(business_user)):
     _own_place(offer["place_id"], user)
     execute("DELETE FROM offers WHERE id = %s", (offer_id,))
     return {"deleted": True}
+
+
+class PlaceUpdate(BaseModel):
+    description: str | None = Field(None, max_length=1000)
+    opening_hours: str | None = None
+    avg_price: int | None = Field(None, ge=0)
+    image_url: str | None = Field(None, pattern=UPLOAD_URL_PATTERN)
+
+
+@router.patch("/places/{place_id}")
+def update_place(place_id: int, body: PlaceUpdate, user: dict = Depends(business_user)):
+    """Owners update their listing: photo, description, hours, price. Only fields sent are changed."""
+    _own_place(place_id, user)
+    changes = body.model_dump(exclude_unset=True)
+    if changes:
+        sets = ", ".join(f"{col} = %({col})s" for col in changes)   # column names come from the model, not the user
+        execute(f"UPDATE places SET {sets} WHERE id = %(id)s", {**changes, "id": place_id})
+    return {"updated": list(changes)}

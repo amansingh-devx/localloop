@@ -1,80 +1,64 @@
-/* Place details: info, offers, events, community posts, map, similar places nearby. */
+/* Place details: info, offers, events, what LoopSquare says about it, map, similar places. */
 (() => {
-  const { api, esc, km, walk, price, icon, toast, CATEGORY } = LL;
+  const { api, esc, km, walk, price, icon, toast } = LL;
   const $ = id => document.getElementById(id);
   const id = new URLSearchParams(location.search).get('id');
   const root = $('placeRoot');
-  const loc = LL.place.get();
-  let place;
+  let place, map;
 
-  $('backBtn').onclick = () => (history.length > 1 ? history.back() : (location.href = 'home.html'));
+  Shell.mount({ active: 'places', search: 'Search places' });
+  $('backBtn').onclick = () => (history.length > 1 ? history.back() : (location.href = 'places.html'));
 
   function render(p) {
     const cat = LL.cat(p.category);
-    document.title = `${p.name} | LocalLoop`;
-    $('headerAddress').textContent = p.address || cat.label;
-    $('bookmarkBtn').classList.toggle('ll-nav-active', p.saved);
-    $('bookmarkBtn').querySelector('.material-symbols-outlined').style.fontVariationSettings = `'FILL' ${p.saved ? 1 : 0}`;
-
+    document.title = `${p.name} · LocalLoop`;
     root.innerHTML = `
       <section class="ll-card">
-        <div class="ll-hero" style="height:14rem"><span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>
+        <div class="ll-hero" style="height:15rem"><span class="material-symbols-outlined ll-hero-icon">${cat.icon}</span>
           ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" style="position:absolute;inset:0" onerror="this.remove()">` : ''}
-          <div class="ll-badges"><span class="ll-badge">${cat.emoji} ${cat.label}</span><span class="ll-badge">${price(p.avg_price)}</span>
-            <span class="ll-badge">${icon('near_me')} ${km(p.distance_m)} · ${walk(p.distance_m)}</span></div></div>
+          <div class="ll-badges"><span class="ll-badge">${cat.emoji} ${cat.label}</span>${p.avg_price != null ? `<span class="ll-badge">${price(p.avg_price)}</span>` : ''}</div></div>
         <div class="ll-card-body">
-          <div class="ll-between"><h1 class="ll-title" style="font-size:24px">${esc(p.name)}</h1>
+          <div class="ll-between"><h1 class="rd-title" style="font-size:26px;margin:0">${esc(p.name)}</h1>
             <div class="ll-sub" style="flex-direction:column;align-items:flex-end;gap:0"><b style="font-size:18px;color:var(--ll-text)">${p.saves}</b>saves</div></div>
-          <p class="ll-sub">${icon('location_on')}${esc(p.address || '')}${p.opening_hours ? ` · ${icon('schedule')}${esc(p.opening_hours)}` : ''}</p>
-          ${p.description ? `<p class="ll-text" style="font-size:14px">${esc(p.description)}</p>` : ''}
+          <p class="ll-sub"><span class="rd-distance">${icon('near_me')}${km(p.distance_m)}</span> · ${walk(p.distance_m)}${p.address ? ` · ${esc(p.address)}` : ''}</p>
+          ${p.opening_hours ? `<p class="ll-sub">${icon('schedule')}${esc(p.opening_hours)}</p>` : ''}
+          ${p.description ? `<p style="font-size:15px;line-height:1.6;margin:0">${esc(p.description)}</p>` : ''}
           ${p.tags.length ? `<div class="ll-tags">${p.tags.map(t => `<span class="ll-tag">${esc(t.replace(/-/g, ' '))}</span>`).join('')}</div>` : ''}
-          <div class="ll-row">
-            <a class="ll-btn" id="dirBtn" target="_blank" rel="noopener" href="${LL.directionsUrl(p.lat, p.lng)}">${icon('directions')} Directions</a>
-            ${p.phone ? `<a class="ll-btn ll-btn-ghost" id="callBtn" href="tel:${esc(p.phone.replace(/\s/g, ''))}">${icon('call')} Call</a>` : ''}
-            <button class="ll-btn ll-btn-ghost" id="saveBtn2">${icon('bookmark')} ${p.saved ? 'Saved' : 'Save'}</button>
-            <a class="ll-btn ll-btn-ghost" href="community.html?place=${p.id}&name=${encodeURIComponent(p.name)}">${icon('edit_note')} Post about this place</a>
+          <div class="rd-actions">
+            <a class="rd-pill" id="dirBtn" target="_blank" rel="noopener" href="${LL.directionsUrl(p.lat, p.lng)}">${icon('directions')} Directions</a>
+            ${p.phone ? `<a class="rd-pill" id="callBtn" href="tel:${esc(p.phone.replace(/\s/g, ''))}">${icon('call')} Call</a>` : ''}
+            <button class="rd-pill" id="saveBtn">${icon('bookmark')} ${p.saved ? 'Saved' : 'Save'}</button>
+            <button class="rd-pill" id="shareBtn">${icon('share')} Share</button>
+            <a class="rd-pill" href="community.html?place=${p.id}&name=${encodeURIComponent(p.name)}">${icon('edit')} Post about it</a>
           </div>
           ${p.owner_name ? `<p class="ll-sub">${icon('verified')} Managed on LocalLoop by its owner</p>` : ''}
         </div>
       </section>
 
-      ${p.offers.length ? `<section><div class="ll-section-title">${icon('local_offer')}Offers</div>
-        <div class="space-y-3">${p.offers.map(o => `<div class="ll-card"><div class="ll-card-body" style="gap:.35rem">
+      ${p.offers.length ? `<div class="rd-side-title rd-section">Offers</div>${p.offers.map(o => `<div class="ll-card"><div class="ll-card-body" style="gap:.35rem">
           <div class="ll-between"><b>${esc(o.title)}</b>${o.valid_until ? `<span class="ll-sub">till ${new Date(o.valid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>` : ''}</div>
-          ${o.description ? `<span class="ll-text">${esc(o.description)}</span>` : ''}
-          <button class="ll-btn" style="align-self:flex-start" data-claim="${o.id}">${icon('redeem')} Claim offer</button></div></div>`).join('')}</div></section>` : ''}
+          ${o.description ? `<span class="ll-sub">${esc(o.description)}</span>` : ''}
+          <button class="rd-pill" style="align-self:flex-start" data-claim="${o.id}">${icon('redeem')} Claim offer</button></div></div>`).join('')}` : ''}
 
-      ${p.events.length ? `<section><div class="ll-section-title">${icon('event')}Upcoming here</div>
-        <div class="space-y-3">${p.events.map(e => `<div class="ll-card"><div class="ll-card-body" style="gap:.3rem">
-          <span class="ll-flair event" style="align-self:flex-start">${LL.when(e.starts_at)}</span><b>${esc(e.title)}</b>
-          ${e.description ? `<span class="ll-text">${esc(e.description)}</span>` : ''}</div></div>`).join('')}</div></section>` : ''}
+      ${p.events.length ? `<div class="rd-side-title rd-section">Upcoming here</div>${p.events.map(e => `<div class="ll-card"><div class="ll-card-body" style="gap:.3rem">
+          <span class="ll-sub">${LL.when(e.starts_at)}</span><b>${esc(e.title)}</b>${e.description ? `<span class="ll-sub">${esc(e.description)}</span>` : ''}</div></div>`).join('')}` : ''}
 
-      <section><div class="ll-section-title">${icon('forum')}What the neighbourhood says</div>
-        ${p.posts.length ? `<div class="space-y-2">${p.posts.map(x => `<a class="ll-card" style="display:block;text-decoration:none" href="community.html?post=${x.id}">
-          <div class="ll-card-body" style="gap:.2rem"><b style="font-size:14px">${esc(x.title)}</b>
-          <span class="ll-sub">${esc(x.author)} · ${LL.ago(x.created_at)} · ▲ ${x.score}</span></div></a>`).join('')}</div>`
-          : `<div class="ll-empty">No posts yet. Be the first to share something about ${esc(p.name)}.</div>`}
-      </section>
-
-      <section><div class="ll-section-title">${icon('map')}Location</div><div id="placeMap" class="ll-map" style="height:220px"></div></section>
-
-      ${p.nearby.length ? `<section><div class="ll-section-title">${icon('travel_explore')}Similar places nearby</div>
-        <div class="ll-scroll-x">${p.nearby.map(n => `<a class="ll-card" style="text-decoration:none" href="place-details.html?id=${n.id}">
-          <div class="ll-card-body" style="gap:.25rem"><b>${esc(n.name)}</b><span class="ll-sub">${km(n.distance_m)} from here · ${price(n.avg_price)}</span></div></a>`).join('')}</div></section>` : ''}
-    `;
+      <div class="rd-side-title rd-section">What LoopSquare says</div>
+      ${p.posts.length ? p.posts.map(x => `<a class="rd-attach" href="community.html?post=${x.id}"><span class="em">💬</span>
+          <div><b>${esc(x.title)}</b><span>${esc(x.author)} · ${LL.ago(x.created_at)} · 👍 ${x.score}</span></div><span class="material-symbols-outlined go">chevron_right</span></a>`).join('')
+        : `<div class="ll-empty">No posts yet. Be the first to share something about ${esc(p.name)}.</div>`}`;
+    $('dirBtnSide').href = LL.directionsUrl(p.lat, p.lng);
+    $('similar').innerHTML = p.nearby.map(n => `<a class="rd-side-item" href="place.html?id=${n.id}"><b>${LL.cat(n.category).emoji} ${esc(n.name)}</b>
+      <span>${km(n.distance_m)} from here</span></a>`).join('') || '<p class="rd-muted">Nothing similar nearby.</p>';
     drawMap(p);
   }
 
   function drawMap(p) {
-    const go = () => {
-      const m = L.map('placeMap', { scrollWheelZoom: false }).setView([p.lat, p.lng], 16);
-      LL.tiles(m);
-      L.marker([p.lat, p.lng]).addTo(m).bindPopup(esc(p.name)).openPopup();
-    };
-    if (window.L) return go();
-    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' });
-    const js = Object.assign(document.createElement('script'), { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', onload: go });
-    document.head.append(css, js);
+    if (!window.L) return;
+    if (map) map.remove();
+    map = L.map('placeMap', { scrollWheelZoom: false }).setView([p.lat, p.lng], 16);
+    LL.tiles(map);
+    L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: '#790D16', fillOpacity: 1 }).addTo(map).bindPopup(esc(p.name));
   }
 
   async function toggleSave() {
@@ -85,25 +69,28 @@
       render(place); toast(r.saved ? 'Saved to your list' : 'Removed from saved');
     } catch (err) { toast(err.message); }
   }
-
   const track = action => api(`/places/${id}/track`, { method: 'POST', body: { action } }).catch(() => {});
 
-  root.addEventListener('click', e => {
-    if (e.target.closest('#saveBtn2')) toggleSave();
+  root.addEventListener('click', async e => {
+    if (e.target.closest('#saveBtn')) toggleSave();
     if (e.target.closest('#dirBtn')) track('directions');
     if (e.target.closest('#callBtn')) track('call');
+    if (e.target.closest('#shareBtn')) {
+      if (navigator.share) navigator.share({ title: place.name, url: location.href }).catch(() => {});
+      else { await navigator.clipboard?.writeText(location.href); toast('Link copied'); }
+    }
     const claim = e.target.closest('[data-claim]');
-    if (claim) { track('offer_claim'); claim.disabled = true; claim.textContent = '✓ Claimed - show this screen at the counter'; }
+    if (claim) { track('offer_claim'); claim.disabled = true; claim.textContent = '✓ Claimed: show this screen at the counter'; }
   });
-  $('bookmarkBtn').addEventListener('click', toggleSave);
-  $('shareBtn').addEventListener('click', async () => {
-    const data = { title: place?.name || 'LocalLoop', url: location.href };
-    if (navigator.share) return navigator.share(data).catch(() => {});
-    await navigator.clipboard?.writeText(location.href); toast('Link copied');
-  });
+  $('dirBtnSide').addEventListener('click', () => track('directions'));
+  window.addEventListener('ll:refresh', () => load());
 
-  if (!id) { root.innerHTML = '<div class="ll-empty">No place selected. <a class="ll-link" href="home.html">Go to the feed</a></div>'; return; }
-  api(`/places/${id}`, { params: { lat: loc.lat, lng: loc.lng } })
-    .then(p => { place = p; render(p); })
-    .catch(err => { root.innerHTML = `<div class="ll-empty">${esc(err.message)} · <a class="ll-link" href="home.html">Back to feed</a></div>`; });
+  function load() {
+    const loc = LL.place.get();
+    api(`/places/${id}`, { params: { lat: loc.lat, lng: loc.lng } })
+      .then(p => { place = p; render(p); })
+      .catch(err => { root.innerHTML = `<div class="ll-empty">${esc(err.message)} · <a class="ll-link" href="places.html">Back to Discover</a></div>`; });
+  }
+  if (!id) root.innerHTML = '<div class="ll-empty">No place selected. <a class="ll-link" href="places.html">Go to Discover</a></div>';
+  else load();
 })();
