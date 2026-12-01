@@ -16,7 +16,7 @@ businesses reach people around them.
 | Smart search | Natural-language queries (`quiet cafe under ₹300`): price parsing + PostgreSQL full-text ranking, plus optional Sentence-BERT semantic matching |
 | Ranking | Every result is scored on relevance, proximity and popularity (`backend/app/ranking.py`); the card shows *why* you're seeing it |
 | Recommendations | Content-based filtering on interests, saves and views + popularity, so brand-new users still get useful suggestions (cold start) |
-| Community (LoopSquare) | Posts pinned to a place or location, photo posts, Helpful votes, threaded comments, local communities (`l/BMSITCampus`, `l/LocalIssues`, ...), hot/closest/new/most-helpful sorting |
+| Community (LoopSquare) | Reddit-style feed for your area: joinable local communities (`l/BMSITCampus`, `l/LocalIssues`, ...), u/usernames, posts pinned to places, photo posts, up/down votes, threaded comments with votes, Best (hot + nearby boost) / Hot / New / Top / Closest sorting |
 | Events & offers | Upcoming events near you; businesses publish offers people can claim |
 | Owner dashboard | Real analytics from tracked views, saves, direction taps, calls and offer claims; CSV export |
 | Map & location | Browser GPS + Leaflet/OpenStreetMap map of everything in your radius |
@@ -44,6 +44,8 @@ pip install -r requirements.txt
 cp .env.example .env                      # then put your Mac username in DATABASE_URL
 uvicorn app.main:app --reload
 ```
+The server checks the database on start-up: if the tables are missing or from an older version, it runs `database/schema.sql` and `database/seed.sql` by itself (turn this off with `AUTO_DB_SETUP=off` in `backend/.env`).
+
 Open **http://127.0.0.1:8000** for the app and **http://127.0.0.1:8000/docs** for the interactive API docs.
 
 **Demo accounts** (password `password123`): explorer `aman@localloop.dev`, business owner `owner@localloop.dev`.

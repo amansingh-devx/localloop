@@ -2,6 +2,8 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+import re
+import secrets
 from pydantic import BaseModel, Field
 
 from app.db import execute, fetch_one
@@ -17,6 +19,7 @@ class SignupIn(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=6, max_length=128)
+    username: str | None = Field(None, pattern=r"^[a-zA-Z0-9_]{3,20}$")
     role: Literal["explorer", "business"] = "explorer"
     interests: list[Literal[INTERESTS]] = []
 
@@ -28,7 +31,7 @@ class LoginIn(BaseModel):
 
 def _session(user: dict) -> dict:
     return {"token": create_token(user["id"], user["role"]),
-            "user": {k: user[k] for k in ("id", "name", "email", "role", "interests")}}
+            "user": {k: user[k] for k in ("id", "name", "username", "email", "role", "interests")}}
 
 
 @router.post("/signup", status_code=201)
@@ -36,10 +39,16 @@ def signup(body: SignupIn):
     email = body.email.lower().strip()
     if fetch_one("SELECT 1 FROM users WHERE email = %s", (email,)):
         raise HTTPException(409, "An account with this email already exists")
+    if body.username:
+        username = body.username.lower()
+        if fetch_one("SELECT 1 FROM users WHERE username = %s", (username,)):
+            raise HTTPException(409, "That username is taken")
+    else:  # e.g. "Priya Nair" -> priya_nair_4821
+        username = (re.sub(r"[^a-z0-9]+", "_", body.name.lower()).strip("_")[:14] or "user") + f"_{secrets.randbelow(9000) + 1000}"
     user = execute(
-        """INSERT INTO users (name, email, password_hash, role, interests)
-           VALUES (%s, %s, %s, %s, %s) RETURNING id, name, email, role, interests""",
-        (body.name.strip(), email, hash_password(body.password), body.role, list(body.interests)),
+        """INSERT INTO users (name, username, email, password_hash, role, interests)
+           VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, name, username, email, role, interests""",
+        (body.name.strip(), username, email, hash_password(body.password), body.role, list(body.interests)),
     )
     return _session(user)
 

@@ -22,6 +22,14 @@
     $('pName').textContent = u.name; $('pEmail').textContent = u.email;
     $('pRole').textContent = u.role === 'business' ? '🏪 Business owner' : '🧭 Student / resident';
     $('ownerLink').hidden = u.role !== 'business';
+    $('pEmail').textContent = `u/${u.username || ''} · ${u.email}`;
+    const l = LL.place.get();
+    if (u.username) LL.api('/posts', { params: { lat: l.lat, lng: l.lng, radius: 25000, sort: 'new', author: u.username } }).then(d => {
+      $('myPosts').hidden = false;
+      $('myPostsList').innerHTML = d.posts.map(p => `<a class="rd-attach" href="post.html?id=${p.id}"><span class="em">💬</span>
+        <div><b>${LL.esc(p.title)}</b><span>l/${(Shell.COMMUNITIES[p.category] || {}).name || p.category} · ${p.score} points · ${p.comment_count} comments · ${LL.ago(p.created_at)}</span></div></a>`).join('')
+        || '<div class="ll-empty">You have not posted yet. <a class="ll-link" href="community.html?create=1">Create your first post</a></div>';
+    }).catch(() => {});
     if (qs.get('role') === 'business' && u.role !== 'business') {
       $('pRole').insertAdjacentHTML('afterend', '<p class="rd-muted">The business dashboard needs a business account. Log out and sign up as a business owner.</p>');
     }
@@ -56,5 +64,6 @@
   $('logoutBtn').onclick = () => { LL.session.clear(); location.reload(); };
   setMode(mode);
   showProfile();
-  if (LL.session.token) LL.api('/auth/me').catch(() => { LL.session.clear(); showProfile(); });
+  const u0 = LL.session.user;
+  if (LL.session.token) LL.api('/auth/me').then(me => { localStorage.setItem('ll_user', JSON.stringify(me)); if (!u0?.username) showProfile(); }).catch(() => { LL.session.clear(); showProfile(); });
 })();

@@ -19,7 +19,7 @@ def current_user_optional(creds: HTTPAuthorizationCredentials | None = Depends(b
     if not payload:
         return None
     return fetch_one(
-        "SELECT id, name, email, role, interests FROM users WHERE id = %s", (int(payload["sub"]),)
+        "SELECT id, name, username, email, role, interests FROM users WHERE id = %s", (int(payload["sub"]),)
     )
 
 

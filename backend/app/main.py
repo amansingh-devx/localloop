@@ -4,6 +4,7 @@ Run from the backend folder:   uvicorn app.main:app --reload
 Then open:  http://127.0.0.1:8000        (the app)
             http://127.0.0.1:8000/docs   (interactive API docs)
 """
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -11,10 +12,17 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import semantic
+from app.setup_db import ensure_database
 from app.db import fetch_one
-from app.routers import auth, business, discover, events, places, posts, uploads
+from app.routers import auth, business, communities, discover, events, places, posts, uploads
 
-app = FastAPI(title="LocalLoop API", description="Hyperlocal community & discovery platform")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_database()   # creates / updates the tables automatically when the code changes
+    yield
+
+
+app = FastAPI(title="LocalLoop API", description="Hyperlocal community & discovery platform", lifespan=lifespan)
 
 app.include_router(auth.router)
 app.include_router(places.router)
@@ -23,6 +31,7 @@ app.include_router(events.router)
 app.include_router(business.router)
 app.include_router(discover.router)
 app.include_router(uploads.router)
+app.include_router(communities.router)
 
 
 @app.get("/api/health", tags=["system"])

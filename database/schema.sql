@@ -4,13 +4,14 @@
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 
-DROP TABLE IF EXISTS place_interactions, saved_places, votes, comments,
+DROP TABLE IF EXISTS comment_votes, community_members, place_interactions, saved_places, votes, comments,
                      posts, events, offers, places, users CASCADE;
 
 -- 1. USERS: explorers and business owners
 CREATE TABLE users (
     id            SERIAL PRIMARY KEY,
     name          TEXT NOT NULL,
+    username      TEXT NOT NULL UNIQUE,                -- shown as u/username
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL DEFAULT 'explorer'
@@ -121,3 +122,20 @@ CREATE TABLE place_interactions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX place_interactions_place_idx ON place_interactions (place_id, created_at);
+
+-- 10. COMMUNITY MEMBERS: who joined which local community (communities = post categories)
+CREATE TABLE community_members (
+    user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    community  TEXT NOT NULL CHECK (community IN ('discussion', 'event', 'collab', 'issue',
+                                                  'recommendation', 'marketplace', 'campus')),
+    joined_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, community)
+);
+
+-- 11. COMMENT VOTES: one vote per user per comment (for "best" comment sorting)
+CREATE TABLE comment_votes (
+    user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    comment_id INT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+    value      SMALLINT NOT NULL CHECK (value IN (-1, 1)),
+    PRIMARY KEY (user_id, comment_id)
+);
