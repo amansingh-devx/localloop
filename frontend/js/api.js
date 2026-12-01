@@ -64,8 +64,8 @@ const LL = (() => {
           p => { const loc = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), label: 'Your location' }; place.set(loc); resolve(loc); },
           err => reject(new Error(err.code === 1
             ? 'Location blocked. Allow it in the address-bar 🔒 icon, and on Mac: System Settings → Privacy & Security → Location Services → turn on your browser.'
-            : 'Could not get your location (try near a window or on Wi-Fi). Using BMSIT for now.')),
-          { enableHighAccuracy: true, timeout: 10000 });
+            : 'Your Mac did not share a location. Turn on System Settings → Privacy & Security → Location Services → Google Chrome, then restart Chrome. Using BMSIT for now.')),
+          { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 });
       });
     },
   };
